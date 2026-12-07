@@ -26,10 +26,21 @@ java {
 }
 
 loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"mcsunday_core" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+
 	runs {
 		// separate folder so a dev client and dev server can run at the same time
 		client {
 			runDir "run-client"
+			// fixed name so op status in run/ops.json survives restarts
+			programArgs "--username", "Player801"
 		}
 	}
 }

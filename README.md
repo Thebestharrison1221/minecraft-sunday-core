@@ -40,6 +40,16 @@ stitch, foundry, mirror, kinetic, hyperspace, chatterbox and `mcsunday_recorder`
 .\gradlew runClient --args='--quickPlayMultiplayer 127.0.0.1:25565'
 ```
 
-Starts a Fabric dev client in `run-client/` and joins the local server. The dev client uses an offline
+Starts a Fabric dev client in `run-client/` as `Player801` and joins the local server. The dev client uses an offline
 name (`Player###`), so the local server's `run/server.properties` has `online-mode=false`. That's safe because it only
 listens on 127.0.0.1. A `Failed to fetch user properties ... 401` error in the client log is expected.
+
+## Admin panel (client side)
+
+Press **Right Shift** in game (rebind under Controls > Multiplayer) to open a translucent admin panel with
+tabs for Event, Players, Duos, Gulag and Director. Every button runs the matching `/mscore`, `/msduo`, `/msgulag`
+or `/msdirector` command, so you still need op (moderator) on the server. Red buttons need a second click within
+3 seconds. The OUTPUT strip shows the server's replies.
+
+The same jar works on the server and the client. Only admins need it in their client `mods` folder; players without
+it can still join. Text uses IBM Plex Mono (SIL Open Font License, see `assets/mcsunday_core/font/OFL-IBMPlexMono.txt`).

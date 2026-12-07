@@ -3,10 +3,11 @@
   "id": "mcsunday_core",
   "version": "${version}",
   "name": "Minecraft Sunday Core",
-  "description": "Server-side event state, durable ledger, spectator enforcement and local playerdata recovery snapshots.",
-  "environment": "server",
+  "description": "Server-side event state, durable ledger, spectator enforcement and local playerdata recovery snapshots. Optional client-side admin panel.",
+  "environment": "*",
   "entrypoints": {
-    "main": ["dev.blinci.mcsunday.core.MinecraftSundayCore"]
+    "main": ["dev.blinci.mcsunday.core.MinecraftSundayCore"],
+    "client": ["dev.blinci.mcsunday.core.client.MinecraftSundayCoreClient"]
   },
   "depends": {
     "fabricloader": ">=0.19.5",
