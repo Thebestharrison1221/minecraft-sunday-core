@@ -641,7 +641,7 @@ public final class AdminPanelScreen extends Screen {
 
    // a-z as the Unicode small capitals servers use, drawn in the vanilla font
    private static final String SMALL_CAPS =
-      "1D0002991D041D051D07A7300262029C026A1D0A1D0B029F1D0D02741D0F1D1801EB0280A7311D1B1D1C1D201D21x028F1D22";
+      "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
 
    private static Component sc(String s) {
       StringBuilder out = new StringBuilder(s.length());
