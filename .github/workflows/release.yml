@@ -1,0 +1,64 @@
+name: release
+
+# Every push to main (a merged pull request, or a direct push by an owner) builds the mod
+# and publishes a GitHub release with the next version number.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - '.github/CODEOWNERS'
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Work out the next version
+        id: version
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          last=$(git tag --list 'v*' --sort=-v:refname | head -n1)
+          if [ -z "$last" ]; then
+            # no releases yet: start from the version in gradle.properties
+            last=v$(grep '^version=' gradle.properties | cut -d= -f2)
+          fi
+          IFS=. read -r major minor patch <<< "${last#v}"
+          if grep -q '#major' <<< "$MESSAGE"; then
+            major=$((major + 1)); minor=0; patch=0
+          elif grep -q '#minor' <<< "$MESSAGE"; then
+            minor=$((minor + 1)); patch=0
+          else
+            patch=$((patch + 1))
+          fi
+          echo "version=$major.$minor.$patch" >> "$GITHUB_OUTPUT"
+          echo "Releasing $major.$minor.$patch (previous $last)"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+
+      - run: ./gradlew build -Pversion=${{ steps.version.outputs.version }}
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "v$VERSION" build/libs/*.jar \
+            --target "$GITHUB_SHA" \
+            --title "v$VERSION" \
+            --generate-notes
