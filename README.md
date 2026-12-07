@@ -26,9 +26,20 @@ The jar is written to `build/libs/minecraft-sunday-core-<version>.jar`. Bump `ve
 
 Runs a dedicated server from `run/` with this mod and Fabric API loaded, bound to `127.0.0.1:25565`.
 Join from a 26.2 client at `localhost`. Type `stop` in the console to shut it down.
+On Windows always type `stop`: Ctrl-C kills the Gradle run without a clean shutdown.
 
 First run only: set `eula=true` in `run/eula.txt` once you have read the Minecraft EULA.
 
 To match production more closely, copy the other mods from the production `mods/` folder into `run/mods/`
 (not `fabric-api` or `minecraft-sunday-core`: Gradle provides those). The mod checks for optional ones such as
 stitch, foundry, mirror, kinetic, hyperspace, chatterbox and `mcsunday_recorder` (`/mscore integrations`).
+
+## Dev client
+
+```powershell
+.\gradlew runClient --args='--quickPlayMultiplayer 127.0.0.1:25565'
+```
+
+Starts a Fabric dev client in `run-client/` and joins the local server. The dev client uses an offline
+name (`Player###`), so the local server's `run/server.properties` has `online-mode=false`. That's safe because it only
+listens on 127.0.0.1. A `Failed to fetch user properties ... 401` error in the client log is expected.

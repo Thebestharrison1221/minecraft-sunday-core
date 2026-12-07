@@ -24,3 +24,12 @@ java {
 	sourceCompatibility = JavaVersion.VERSION_25
 	targetCompatibility = JavaVersion.VERSION_25
 }
+
+loom {
+	runs {
+		// separate folder so a dev client and dev server can run at the same time
+		client {
+			runDir "run-client"
+		}
+	}
+}
