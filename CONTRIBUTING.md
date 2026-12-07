@@ -15,6 +15,6 @@ Keep pull requests focused on one thing, and describe what you tested.
 
 ## Versions and releases
 
-Don't edit the version number. When a pull request is merged into `main`, a release is built and published automatically with the next patch version (0.4.3 → 0.4.4) and the jars attached.
-
-For a bigger jump, put `#minor` (0.4.3 → 0.5.0) or `#major` (0.4.3 → 1.0.0) in the merge commit message.
+Don't edit the version number. Merging into `main` does not publish anything by itself. When the owners want a
+release they run it from the **Actions** tab: **release** > **Run workflow**, pick `patch` (0.4.4 > 0.4.5),
+`minor` (0.4.4 > 0.5.0) or `major` (0.4.4 > 1.0.0). It builds `main` and publishes a GitHub release with the jars.

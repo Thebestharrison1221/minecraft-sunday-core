@@ -20,8 +20,8 @@ The jar is written to `build/libs/minecraft-sunday-core-<version>.jar`.
 
 ## Releases and contributing
 
-Releases are automatic: every merge into `main` builds the mod and publishes a GitHub release with the next
-version number and the jars attached. Don't bump `version` in `gradle.properties` by hand; it is only the starting
+Releases are published by hand from the Actions tab (**release** > **Run workflow**, choose patch, minor or major).
+It builds `main` and publishes a GitHub release with the next version number and the jars attached. Don't bump `version` in `gradle.properties` by hand; it is only the starting
 point. Contributors fork the repo and open pull requests, which need an owner's approval. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Local dev server
@@ -65,4 +65,4 @@ or `/msdirector` command, so you still need op (moderator) on the server.
 - The strip at the bottom shows the server's replies, with errors in red.
 
 The same jar works on the server and the client. Only admins need it in their client `mods` folder; players without
-it can still join. Text uses IBM Plex Mono (SIL Open Font License, see `OFL-IBMPlexMono.txt` in the jar).
+it can still join. Labels use the small caps letters in the normal Minecraft font.

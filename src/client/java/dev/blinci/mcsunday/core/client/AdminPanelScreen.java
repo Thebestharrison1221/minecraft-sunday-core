@@ -12,8 +12,6 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FontDescription;
-import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -32,21 +30,6 @@ public final class AdminPanelScreen extends Screen {
    private static final int BTN = 0x1CFFFFFF;
    private static final int BTN_HOVER = 0x36FFFFFF;
    private static final int BTN_H = 16;
-
-   // one font definition per GUI scale: TTF glyphs are only crisp when oversample equals the GUI scale
-   private static final int MAX_SCALE = 6;
-   private static final FontDescription[] REGS = fonts("regular");
-   private static final FontDescription[] MEDS = fonts("medium");
-   private static FontDescription REG = REGS[1];
-   private static FontDescription MED = MEDS[1];
-
-   private static FontDescription[] fonts(String weight) {
-      FontDescription[] out = new FontDescription[MAX_SCALE];
-      for (int i = 0; i < MAX_SCALE; i++) {
-         out[i] = new FontDescription.Resource(Identifier.fromNamespaceAndPath("mcsunday_core", "panel_" + weight + "_" + (i + 1)));
-      }
-      return out;
-   }
 
    private enum Tab { EVENT, PLAYERS, DUOS, GULAG, DIRECTOR }
 
@@ -124,9 +107,6 @@ public final class AdminPanelScreen extends Screen {
    @Override
    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float dt) {
       extractBackground(g, mx, my, dt);
-      int scale = Math.max(1, Math.min(MAX_SCALE, Minecraft.getInstance().getWindow().getGuiScale()));
-      REG = REGS[scale - 1];
-      MED = MEDS[scale - 1];
       hits.clear();
       hint = null;
       hintCmd = null;
@@ -170,7 +150,7 @@ public final class AdminPanelScreen extends Screen {
          }
          String name = t.name().charAt(0) + t.name().substring(1).toLowerCase();
          boolean hover = inside(x0, top - 4, x0 + navW, top + 13);
-         g.text(font, styled(String.valueOf(t.ordinal() + 1), REG), x0 + 10, top + 1, FAINT, false);
+         g.text(font, sc(String.valueOf(t.ordinal() + 1)), x0 + 10, top + 1, FAINT, false);
          g.text(font, sc(name), x0 + 22, top + 1, sel || hover ? TEXT : MUTED, false);
          if (hover && !sel) {
             hint = "Open the " + name.toLowerCase() + " tab (or press " + (t.ordinal() + 1) + ")";
@@ -197,12 +177,12 @@ public final class AdminPanelScreen extends Screen {
       int ly = y0 + h - logH;
       g.fill(x0, ly, x0 + w, ly + 1, RULE);
       if (hint != null) {
-         Component hc = styled(fit(hint, w - 20), REG);
+         Component hc = sc(fit(hint, w - 20));
          g.text(font, hc, x0 + 10, ly + 6, hintWarn ? ACCENT : TEXT, false);
          if (hintCmd != null) {
             int hx = x0 + 10 + font.width(hc) + 10;
             String cmd = fit("/" + hintCmd, x0 + w - 10 - hx);
-            g.text(font, styled(cmd, REG), hx, ly + 6, FAINT, false);
+            g.text(font, sc(cmd), hx, ly + 6, FAINT, false);
          }
       } else {
          g.text(font, sc("output"), x0 + 10, ly + 6, FAINT, false);
@@ -218,7 +198,7 @@ public final class AdminPanelScreen extends Screen {
          boolean echo = line.startsWith("> ");
          boolean bad = MinecraftSundayCoreClient.isError(line);
          int color = echo ? FAINT : bad ? DANGER : i == recent.size() - 1 ? TEXT : MUTED;
-         g.text(font, styled(fit(line, w - 20), REG), x0 + 10, yy, color, false);
+         g.text(font, sc(fit(line, w - 20)), x0 + 10, yy, color, false);
          yy += 10;
       }
    }
@@ -243,7 +223,7 @@ public final class AdminPanelScreen extends Screen {
          case "FINISHED" -> "Finished. Prepare a new run, or reset to idle.";
          default -> "Phase unknown. Press Status to check.";
       };
-      g.text(font, styled(guide, REG), cx, cy, next == null ? MUTED : TEXT, false);
+      g.text(font, sc(guide), cx, cy, next == null ? MUTED : TEXT, false);
       cy += 16;
 
       label(g, "lifecycle");
@@ -448,7 +428,7 @@ public final class AdminPanelScreen extends Screen {
 
    /** small text chip that fills the cue message field */
    private void chip(GuiGraphicsExtractor g, String value, String help) {
-      Component c = styled(value, REG);
+      Component c = Component.literal(value);
       int bw = font.width(c) + 10;
       boolean over = inside(cx, cy + 1, cx + bw, cy + BTN_H - 1);
       g.fill(cx, cy + 1, cx + bw, cy + BTN_H - 1, over ? BTN_HOVER : BTN);
@@ -469,9 +449,9 @@ public final class AdminPanelScreen extends Screen {
       g.fill(cx, cy + BTN_H - 1, cx + f.width, cy + BTN_H, focus ? ACCENT : EDGE);
       String body = f.text.isEmpty() && !focus ? f.hint : f.text;
       String visible = fitTail(body, f.width - 10);
-      g.text(font, styled(visible, REG), cx + 5, cy + 4, f.text.isEmpty() && !focus ? FAINT : TEXT, false);
+      g.text(font, Component.literal(visible), cx + 5, cy + 4, f.text.isEmpty() && !focus ? FAINT : TEXT, false);
       if (focus && System.currentTimeMillis() / 500L % 2L == 0L) {
-         int caret = cx + 5 + font.width(styled(visible, REG));
+         int caret = cx + 5 + font.width(Component.literal(visible));
          g.fill(caret, cy + 3, caret + 1, cy + 13, ACCENT);
       }
       if (inside(cx, cy, cx + f.width, cy + BTN_H)) {
@@ -485,14 +465,14 @@ public final class AdminPanelScreen extends Screen {
    private void players(GuiGraphicsExtractor g, boolean allowB) {
       List<String> names = onlineNames();
       if (names.isEmpty()) {
-         g.text(font, styled("no players online", REG), cx, cy + 4, FAINT, false);
+         g.text(font, sc("no players online"), cx, cy + 4, FAINT, false);
          return;
       }
       for (String name : names) {
          boolean isA = name.equals(targetA);
          boolean isB = allowB && name.equals(targetB);
          String tag = isA ? "A  " : isB ? "B  " : "";
-         Component c = styled(tag + name, MED);
+         Component c = Component.literal(tag + name);
          int bw = font.width(c) + 14;
          if (cx + bw > right && cx != left) {
             newline(2);
@@ -635,10 +615,6 @@ public final class AdminPanelScreen extends Screen {
       return mouseX >= x0 && mouseX < x1 && mouseY >= y0 && mouseY < y1;
    }
 
-   private static Component styled(String s, FontDescription f) {
-      return Component.literal(s).withStyle(st -> st.withFont(f));
-   }
-
    // a-z as the Unicode small capitals servers use, drawn in the vanilla font
    private static final String SMALL_CAPS =
       "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
@@ -652,17 +628,17 @@ public final class AdminPanelScreen extends Screen {
    }
 
    private String fit(String s, int maxWidth) {
-      if (font.width(styled(s, REG)) <= maxWidth) {
+      if (font.width(sc(s)) <= maxWidth) {
          return s;
       }
-      while (!s.isEmpty() && font.width(styled(s + "...", REG)) > maxWidth) {
+      while (!s.isEmpty() && font.width(sc(s + "...")) > maxWidth) {
          s = s.substring(0, s.length() - 1);
       }
       return s + "...";
    }
 
    private String fitTail(String s, int maxWidth) {
-      while (!s.isEmpty() && font.width(styled(s, REG)) > maxWidth) {
+      while (!s.isEmpty() && font.width(s) > maxWidth) {
          s = s.substring(1);
       }
       return s;
