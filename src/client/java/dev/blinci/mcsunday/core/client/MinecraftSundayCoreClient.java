@@ -19,7 +19,7 @@ public final class MinecraftSundayCoreClient implements ClientModInitializer {
    static String phase = "?";
 
    private static final Pattern OURS = Pattern.compile("^\\[(MS Core|MS Duo|MS Gulag|Gulag|Director)\\]");
-   private static final Pattern PHASE = Pattern.compile("phase=([A-Z_]+)");
+   private static final Pattern PHASE = Pattern.compile("phase=([A-Z_]+)", Pattern.CASE_INSENSITIVE);
 
    static KeyMapping openPanel;
 

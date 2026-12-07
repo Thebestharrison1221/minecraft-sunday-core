@@ -52,4 +52,4 @@ or `/msdirector` command, so you still need op (moderator) on the server. Red bu
 3 seconds. The OUTPUT strip shows the server's replies.
 
 The same jar works on the server and the client. Only admins need it in their client `mods` folder; players without
-it can still join. Text uses IBM Plex Mono (SIL Open Font License, see `assets/mcsunday_core/font/OFL-IBMPlexMono.txt`).
+it can still join. Text uses IBM Plex Mono (SIL Open Font License, see `OFL-IBMPlexMono.txt` in the jar).
