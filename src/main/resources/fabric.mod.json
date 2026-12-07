@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "mcsunday_core",
+  "version": "${version}",
+  "name": "Minecraft Sunday Core",
+  "description": "Server-side event state, durable ledger, spectator enforcement and local playerdata recovery snapshots.",
+  "environment": "server",
+  "entrypoints": {
+    "main": ["dev.blinci.mcsunday.core.MinecraftSundayCore"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "26.2",
+    "java": ">=25",
+    "fabric-api": ">=0.160.0+26.2"
+  }
+}
