@@ -8,7 +8,6 @@ import java.util.regex.Pattern;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.KeyMapping;
 import org.lwjgl.glfw.GLFW;
 
@@ -35,15 +34,9 @@ public final class MinecraftSundayCoreClient implements ClientModInitializer {
             }
          }
       });
-
-      ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
-         if (!overlay) {
-            record(message.getString());
-         }
-      });
    }
 
-   static void record(String line) {
+   public static void record(String line) {
       if (!OURS.matcher(line).find() && !line.startsWith("> ")) {
          return;
       }

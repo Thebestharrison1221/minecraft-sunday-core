@@ -20,19 +20,31 @@ import org.lwjgl.glfw.GLFW;
  * /mscore, /msduo, /msgulag or /msdirector command, so the server keeps doing permission checks.
  */
 public final class AdminPanelScreen extends Screen {
-   private static final int BG = 0xC20C0F14;
-   private static final int EDGE = 0x33FFFFFF;
-   private static final int RULE = 0x1AFFFFFF;
-   private static final int TEXT = 0xFFE4E6EA;
-   private static final int MUTED = 0xFF8C939D;
-   private static final int FAINT = 0xFF5A616B;
-   private static final int ACCENT = 0xFFE0A048;
-   private static final int DANGER = 0xFFE0646A;
-   private static final int BTN = 0x14FFFFFF;
-   private static final int BTN_HOVER = 0x2AFFFFFF;
+   private static final int BG = 0xD60A0C10;
+   private static final int EDGE = 0x40FFFFFF;
+   private static final int RULE = 0x22FFFFFF;
+   private static final int TEXT = 0xFFF4F5F7;
+   private static final int MUTED = 0xFFC2C7CE;
+   private static final int FAINT = 0xFF8E959F;
+   private static final int ACCENT = 0xFFF0B055;
+   private static final int DANGER = 0xFFFF7A7F;
+   private static final int BTN = 0x1CFFFFFF;
+   private static final int BTN_HOVER = 0x36FFFFFF;
 
-   private static final FontDescription REG = new FontDescription.Resource(Identifier.fromNamespaceAndPath("mcsunday_core", "panel"));
-   private static final FontDescription MED = new FontDescription.Resource(Identifier.fromNamespaceAndPath("mcsunday_core", "panel_medium"));
+   // one font definition per GUI scale: TTF glyphs are only crisp when oversample equals the GUI scale
+   private static final int MAX_SCALE = 6;
+   private static final FontDescription[] REGS = fonts("regular");
+   private static final FontDescription[] MEDS = fonts("medium");
+   private static FontDescription REG = REGS[1];
+   private static FontDescription MED = MEDS[1];
+
+   private static FontDescription[] fonts(String weight) {
+      FontDescription[] out = new FontDescription[MAX_SCALE];
+      for (int i = 0; i < MAX_SCALE; i++) {
+         out[i] = new FontDescription.Resource(Identifier.fromNamespaceAndPath("mcsunday_core", "panel_" + weight + "_" + (i + 1)));
+      }
+      return out;
+   }
 
    private enum Tab { EVENT, PLAYERS, DUOS, GULAG, DIRECTOR }
 
@@ -104,6 +116,9 @@ public final class AdminPanelScreen extends Screen {
    @Override
    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float dt) {
       extractBackground(g, mx, my, dt);
+      int scale = Math.max(1, Math.min(MAX_SCALE, Minecraft.getInstance().getWindow().getGuiScale()));
+      REG = REGS[scale - 1];
+      MED = MEDS[scale - 1];
       hits.clear();
       mouseX = mx;
       mouseY = my;
@@ -141,7 +156,7 @@ public final class AdminPanelScreen extends Screen {
          }
          String name = t.name().charAt(0) + t.name().substring(1).toLowerCase();
          boolean hover = !sel && inside(x0, top - 3, x0 + navW, top + 12);
-         g.text(font, styled(name, sel ? MED : REG), x0 + 12, top + 1, sel ? TEXT : hover ? TEXT : MUTED, false);
+         g.text(font, styled(name, MED), x0 + 12, top + 1, sel ? TEXT : hover ? TEXT : MUTED, false);
          hits.add(new Hit(x0, top - 3, x0 + navW, top + 12, b -> {
             tab = t;
             focused = null;
@@ -373,7 +388,7 @@ public final class AdminPanelScreen extends Screen {
          boolean isA = name.equals(targetA);
          boolean isB = allowB && name.equals(targetB);
          String tag = isA ? "A  " : isB ? "B  " : "";
-         Component c = styled(tag + name, isA || isB ? MED : REG);
+         Component c = styled(tag + name, MED);
          int bw = font.width(c) + 12;
          if (cx + bw > right && cx != left) {
             newline(2);
