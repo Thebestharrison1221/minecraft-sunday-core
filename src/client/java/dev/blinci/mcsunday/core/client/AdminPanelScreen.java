@@ -12,6 +12,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 
@@ -30,13 +31,16 @@ public final class AdminPanelScreen extends Screen {
    private static final int DANGER = 0xFFFF7A7F;
    private static final int BTN = 0x1CFFFFFF;
    private static final int BTN_HOVER = 0x36FFFFFF;
+   private static final int BTN_H = 16;
 
    // one font definition per GUI scale: TTF glyphs are only crisp when oversample equals the GUI scale
    private static final int MAX_SCALE = 6;
    private static final FontDescription[] REGS = fonts("regular");
    private static final FontDescription[] MEDS = fonts("medium");
+   private static final FontDescription[] SMALLS = fonts("small");
    private static FontDescription REG = REGS[1];
    private static FontDescription MED = MEDS[1];
+   private static FontDescription SMALL = SMALLS[1];
 
    private static FontDescription[] fonts(String weight) {
       FontDescription[] out = new FontDescription[MAX_SCALE];
@@ -75,11 +79,13 @@ public final class AdminPanelScreen extends Screen {
    private static String targetB;
    private static final Field arena = new Field("arena", 74);
    private static final Field match = new Field("match id", 74);
-   private static final Field slot = new Field("slot", 40);
+   private static final Field slot = new Field("exit #", 46);
    private static final Field duoSeconds = new Field("seconds", 56);
    private static final Field cueId = new Field("cue id", 70);
    private static final Field cueSeconds = new Field("at sec", 48);
-   private static final Field cueText = new Field("message, or duo_lock / duo_unlock", 210);
+   private static final Field cueText = new Field("message to show", 190);
+
+   private static final String ID = "[A-Za-z0-9_\\-]+";
 
    private final List<Hit> hits = new ArrayList<>();
    private Field focused;
@@ -87,6 +93,10 @@ public final class AdminPanelScreen extends Screen {
    private long armedAt;
    private int mouseX;
    private int mouseY;
+   // text for the bar under the content: what the hovered thing does, or why it is greyed out
+   private String hint;
+   private String hintCmd;
+   private boolean hintWarn;
    // layout cursor for the content area
    private int cx;
    private int cy;
@@ -119,58 +129,65 @@ public final class AdminPanelScreen extends Screen {
       int scale = Math.max(1, Math.min(MAX_SCALE, Minecraft.getInstance().getWindow().getGuiScale()));
       REG = REGS[scale - 1];
       MED = MEDS[scale - 1];
+      SMALL = SMALLS[scale - 1];
       hits.clear();
+      hint = null;
+      hintCmd = null;
+      hintWarn = false;
       mouseX = mx;
       mouseY = my;
 
-      int w = Math.min(540, width - 20);
-      int h = Math.min(320, height - 20);
+      int w = Math.min(560, width - 16);
+      int h = Math.min(350, height - 16);
       int x0 = (width - w) / 2;
       int y0 = (height - h) / 2;
-      int logH = 70;
-      int navW = 84;
+      int logH = 72;
+      int navW = 90;
 
       g.fill(x0, y0, x0 + w, y0 + h, BG);
       g.outline(x0, y0, w, h, EDGE);
 
       // header
-      g.text(font, styled("SUNDAY CORE", MED), x0 + 10, y0 + 8, TEXT, false);
-      g.text(font, styled("admin", REG), x0 + 10 + font.width(styled("SUNDAY CORE ", MED)), y0 + 8, FAINT, false);
+      Component title = sc("Sunday Core");
+      g.text(font, title, x0 + 10, y0 + 8, TEXT, false);
+      g.text(font, sc("admin"), x0 + 10 + font.width(title) + 6, y0 + 8, FAINT, false);
       String ph = MinecraftSundayCoreClient.phase;
-      Component phaseLabel = styled("phase ", REG);
+      Component close = sc("esc / right shift to close");
+      int closeX = x0 + w - 10 - font.width(close);
+      g.text(font, close, closeX, y0 + 8, FAINT, false);
       Component phaseValue = styled(ph, MED);
-      int phx = x0 + w - 10 - font.width(phaseValue) - font.width(phaseLabel) - 40;
+      Component phaseLabel = sc("phase ");
+      int phx = closeX - 18 - font.width(phaseValue) - font.width(phaseLabel);
       g.text(font, phaseLabel, phx, y0 + 8, FAINT, false);
       g.text(font, phaseValue, phx + font.width(phaseLabel), y0 + 8, phaseColor(ph), false);
-      g.text(font, styled("esc", REG), x0 + w - 10 - font.width(styled("esc", REG)), y0 + 8, FAINT, false);
-      g.fill(x0, y0 + 22, x0 + w, y0 + 23, RULE);
+      g.fill(x0, y0 + 23, x0 + w, y0 + 24, RULE);
 
-      // navigation
-      int ny = y0 + 30;
+      // navigation, with the number key that jumps to each tab
+      int ny = y0 + 32;
       for (Tab t : Tab.values()) {
          boolean sel = t == tab;
          int top = ny;
          if (sel) {
-            g.fill(x0 + 1, top - 3, x0 + navW, top + 12, 0x0CFFFFFF);
-            g.fill(x0 + 1, top - 3, x0 + 3, top + 12, ACCENT);
+            g.fill(x0 + 1, top - 4, x0 + navW, top + 13, 0x0CFFFFFF);
+            g.fill(x0 + 1, top - 4, x0 + 3, top + 13, ACCENT);
          }
          String name = t.name().charAt(0) + t.name().substring(1).toLowerCase();
-         boolean hover = !sel && inside(x0, top - 3, x0 + navW, top + 12);
-         g.text(font, styled(name, MED), x0 + 12, top + 1, sel ? TEXT : hover ? TEXT : MUTED, false);
-         hits.add(new Hit(x0, top - 3, x0 + navW, top + 12, b -> {
-            tab = t;
-            focused = null;
-            armed = null;
-         }));
-         ny += 17;
+         boolean hover = inside(x0, top - 4, x0 + navW, top + 13);
+         g.text(font, styled(String.valueOf(t.ordinal() + 1), REG), x0 + 10, top + 1, FAINT, false);
+         g.text(font, sc(name), x0 + 22, top + 1, sel || hover ? TEXT : MUTED, false);
+         if (hover && !sel) {
+            hint = "Open the " + name.toLowerCase() + " tab (or press " + (t.ordinal() + 1) + ")";
+         }
+         hits.add(new Hit(x0, top - 4, x0 + navW, top + 13, b -> switchTab(t)));
+         ny += 19;
       }
-      g.fill(x0 + navW, y0 + 23, x0 + navW + 1, y0 + h - logH, RULE);
+      g.fill(x0 + navW, y0 + 24, x0 + navW + 1, y0 + h - logH, RULE);
 
       // content
       left = x0 + navW + 12;
       right = x0 + w - 12;
       cx = left;
-      cy = y0 + 31;
+      cy = y0 + 32;
       switch (tab) {
          case EVENT -> eventTab(g);
          case PLAYERS -> playersTab(g);
@@ -179,18 +196,30 @@ public final class AdminPanelScreen extends Screen {
          case DIRECTOR -> directorTab(g);
       }
 
-      // output log
+      // hint bar + output log share the bottom strip
       int ly = y0 + h - logH;
       g.fill(x0, ly, x0 + w, ly + 1, RULE);
-      g.text(font, styled("OUTPUT", MED), x0 + 10, ly + 6, FAINT, false);
-      int lines = (logH - 20) / 10;
+      if (hint != null) {
+         Component hc = styled(fit(hint, w - 20), REG);
+         g.text(font, hc, x0 + 10, ly + 6, hintWarn ? ACCENT : TEXT, false);
+         if (hintCmd != null) {
+            int hx = x0 + 10 + font.width(hc) + 10;
+            String cmd = fit("/" + hintCmd, x0 + w - 10 - hx);
+            g.text(font, styled(cmd, REG), hx, ly + 6, FAINT, false);
+         }
+      } else {
+         g.text(font, sc("output"), x0 + 10, ly + 6, FAINT, false);
+         Component tip = sc("hover anything to see what it does");
+         g.text(font, tip, x0 + w - 10 - font.width(tip), ly + 6, FAINT, false);
+      }
+      int lines = (logH - 22) / 10;
       List<String> recent = new ArrayList<>(MinecraftSundayCoreClient.LOG);
       int from = Math.max(0, recent.size() - lines);
-      int yy = ly + 18;
+      int yy = ly + 20;
       for (int i = from; i < recent.size(); i++) {
          String line = recent.get(i);
          boolean echo = line.startsWith("> ");
-         boolean bad = line.contains("REJECTED") || line.contains("rejected") || line.contains("failed");
+         boolean bad = MinecraftSundayCoreClient.isError(line);
          int color = echo ? FAINT : bad ? DANGER : i == recent.size() - 1 ? TEXT : MUTED;
          g.text(font, styled(fit(line, w - 20), REG), x0 + 10, yy, color, false);
          yy += 10;
@@ -200,116 +229,167 @@ public final class AdminPanelScreen extends Screen {
    // ---- tabs ----
 
    private void eventTab(GuiGraphicsExtractor g) {
-      label(g, "LIFECYCLE");
-      button(g, "Prepare", "mscore prepare", false, true);
-      button(g, "Countdown", "mscore countdown", false, true);
-      button(g, "Start", "mscore start", false, true);
-      button(g, "Pause", "mscore pause", false, true);
-      button(g, "Resume", "mscore resume", false, true);
-      button(g, "Finish", "mscore finish", false, true);
+      String ph = MinecraftSundayCoreClient.phase;
+      String next = switch (ph) {
+         case "IDLE", "FINISHED" -> "Prepare";
+         case "PREPARED" -> "Countdown";
+         case "COUNTDOWN" -> "Start";
+         case "PAUSED" -> "Resume";
+         default -> null;
+      };
+      String guide = switch (ph) {
+         case "IDLE" -> "Nothing running. Prepare the event to begin.";
+         case "PREPARED" -> "Ready. Run the countdown, or start straight away.";
+         case "COUNTDOWN" -> "Counting down. Press Start to go live.";
+         case "LIVE" -> "The event is live. Pause or finish it here.";
+         case "PAUSED" -> "Paused. Resume to carry on, or finish it.";
+         case "FINISHED" -> "Finished. Prepare a new run, or reset to idle.";
+         default -> "Phase unknown. Press Status to check.";
+      };
+      g.text(font, styled(guide, REG), cx, cy, next == null ? MUTED : TEXT, false);
+      cy += 16;
+
+      label(g, "lifecycle");
+      lifecycle(g, "Prepare", "mscore prepare", "Set up a new run of the event.", next, "IDLE", "FINISHED");
+      lifecycle(g, "Countdown", "mscore countdown", "Begin the countdown before going live.", next, "PREPARED");
+      lifecycle(g, "Start", "mscore start", "Go live.", next, "PREPARED", "COUNTDOWN");
+      lifecycle(g, "Pause", "mscore pause", "Freeze the live event.", next, "LIVE");
+      lifecycle(g, "Resume", "mscore resume", "Carry on after a pause.", next, "PAUSED");
+      lifecycle(g, "Finish", "mscore finish", "End the event.", next, "LIVE", "PAUSED");
       newline(6);
-      button(g, "Reset event", "mscore reset confirm", true, true);
+      button(g, "Reset event", "mscore reset confirm", true, onlyFrom("IDLE", "PREPARED", "COUNTDOWN", "FINISHED"),
+         "Throw the current run away and go back to idle.");
       newline(12);
-      label(g, "INFO");
-      button(g, "Status", "mscore status", false, true);
-      button(g, "Integrations", "mscore integrations", false, true);
-      button(g, "Diagnostics", "mscore diagnostics", false, true);
-      button(g, "Privacy note", "mscore recovery privacy", false, true);
+      label(g, "info");
+      button(g, "Status", "mscore status", false, null, "Refresh the phase and event details.");
+      button(g, "Integrations", "mscore integrations", false, null, "Show which optional mods are connected.");
+      button(g, "Diagnostics", "mscore diagnostics", false, null, "Run the built-in health checks.");
+      button(g, "Privacy note", "mscore recovery privacy", false, null, "What player snapshots store.");
+   }
+
+   private void lifecycle(GuiGraphicsExtractor g, String label, String cmd, String help, String next, String... from) {
+      String why = onlyFrom(from);
+      if (label.equals(next)) {
+         // outline the recommended next step so it stands out
+         Component c = sc(label);
+         int bw = font.width(c) + 16;
+         if (cx + bw > right && cx != left) {
+            newline(4);
+         }
+         g.outline(cx - 1, cy - 1, bw + 2, BTN_H + 2, ACCENT);
+         help = "Next step: " + help;
+      }
+      button(g, label, cmd, false, why, help);
    }
 
    private void playersTab(GuiGraphicsExtractor g) {
-      label(g, "PLAYER");
+      label(g, "pick a player");
       players(g, false);
       newline(10);
-      label(g, "ACTIONS");
       String a = targetA;
-      button(g, "Summary", "mscore players summary", false, true);
-      button(g, "Record", "mscore players get " + a, false, a != null);
-      button(g, "Enroll", "mscore players enroll " + a, false, a != null);
-      button(g, "Revive", "mscore players revive " + a + " confirm", true, a != null);
-      button(g, "Release", "mscore players release " + a + " confirm", true, a != null);
+      label(g, a == null ? "actions" : "actions for " + a);
+      button(g, "Summary", "mscore players summary", false, null, "Counts of every player in the event.");
+      button(g, "Record", "mscore players get " + a, false, needA(), "Show this player's event record.");
+      button(g, "Enroll", "mscore players enroll " + a, false, needA(), "Add this player to the event.");
+      button(g, "Revive", "mscore players revive " + a + " confirm", true, needA(), "Bring this player back into the event.");
+      button(g, "Release", "mscore players release " + a + " confirm", true, needA(), "Take this player out of the event.");
       newline(12);
-      label(g, "RECOVERY");
-      button(g, "Take snapshot", "mscore recovery snapshot " + a, false, a != null);
-      button(g, "Latest snapshot", "mscore recovery latest " + a, false, a != null);
+      label(g, "recovery");
+      button(g, "Take snapshot", "mscore recovery snapshot " + a, false, needA(), "Save a copy of this player's data.");
+      button(g, "Latest snapshot", "mscore recovery latest " + a, false, needA(), "Show this player's most recent snapshot.");
    }
 
    private void duosTab(GuiGraphicsExtractor g) {
-      label(g, "PAIRING");
-      button(g, "Overview", "msduo overview", false, true);
-      button(g, "Lock invites", "msduo lock", false, true);
-      button(g, "Unlock invites", "msduo unlock", false, true);
+      label(g, "pairing");
+      button(g, "Overview", "msduo overview", false, null, "List every duo and pending invite.");
+      button(g, "Lock invites", "msduo lock", false, null, "Stop players sending or accepting duo invites.");
+      button(g, "Unlock invites", "msduo unlock", false, null, "Let players pair up again.");
       newline(12);
-      label(g, "AUTO-LOCK");
-      field(g, duoSeconds);
+      label(g, "auto-lock");
+      field(g, duoSeconds, "Seconds after going live before invites lock.");
       String secs = duoSeconds.value();
-      button(g, "Lock after " + (secs.isEmpty() ? "N" : secs) + "s live", "msduo autolock " + secs, false, secs.matches("\\d{1,5}"));
-      button(g, "Auto-lock off", "msduo autolock off", false, true);
+      button(g, "Lock after " + (secs.isEmpty() ? "N" : secs) + "s live", "msduo autolock " + secs, false,
+         secs.matches("\\d{1,5}") ? null : "Type a number of seconds first.", "Lock invites automatically once the event has been live this long.");
+      button(g, "Auto-lock off", "msduo autolock off", false, null, "Turn the automatic lock off.");
       newline(12);
-      label(g, "PLAYER");
+      label(g, "pick a player");
       players(g, false);
       newline(8);
-      button(g, "Unpair", "msduo unpair " + targetA, true, targetA != null);
+      button(g, "Unpair", "msduo unpair " + targetA, true, needA(), "Split this player from their duo.");
    }
 
    private void gulagTab(GuiGraphicsExtractor g) {
-      label(g, "GULAG");
-      button(g, "Status", "msgulag status", false, true);
-      button(g, "Exits", "msgulag exits list", false, true);
-      button(g, "Add exit here", "msgulag exits add", false, true);
-      button(g, "Close gulag", "msgulag close", true, true);
+      label(g, "gulag");
+      button(g, "Status", "msgulag status", false, null, "Queue, current match and arena state.");
+      button(g, "Exits", "msgulag exits list", false, null, "List the numbered exit points.");
+      button(g, "Add exit here", "msgulag exits add", false, null, "Add an exit point where you are standing.");
+      button(g, "Close gulag", "msgulag close", true, null, "Shut the gulag down.");
       newline(12);
-      label(g, "PLAYERS  click = A, right-click = B");
+      label(g, "players: left click = a, right click = b");
       players(g, true);
       newline(8);
       String a = targetA;
-      button(g, "Queue A", "msgulag queue " + a, false, a != null);
-      button(g, "Spectate A", "msgulag spectate " + a, false, a != null);
-      button(g, "Inspect A", "msgulag inspect " + a, false, a != null);
-      button(g, "A won, return", "msgulag return " + a, false, a != null);
+      button(g, "Queue A", "msgulag queue " + a, false, needA(), "Put player A in the gulag queue.");
+      button(g, "Spectate A", "msgulag spectate " + a, false, needA(), "Watch player A.");
+      button(g, "Inspect A", "msgulag inspect " + a, false, needA(), "Show player A's gulag state.");
+      button(g, "A won, return", "msgulag return " + a, false, needA(), "Send player A back into the event as the winner.");
       newline(12);
-      label(g, "MATCH / ARENA");
-      field(g, arena);
-      field(g, match);
-      field(g, slot);
+      label(g, "match / arena");
+      field(g, arena, "Arena name, used by Begin and the arena buttons.");
+      field(g, match, "Match id, used by Resume and Void.");
+      field(g, slot, "Exit number 1-10, used by Remove exit.");
       newline(6);
       String ar = arena.value();
       String id = match.value();
-      boolean hasArena = ar.matches("[A-Za-z0-9_\\-]+");
-      boolean hasMatch = id.matches("[A-Za-z0-9_\\-]+");
-      button(g, "Begin A vs B", "msgulag begin " + ar + " " + a + " " + targetB, false, hasArena && a != null && targetB != null && !a.equals(targetB));
-      button(g, "Resume match", "msgulag resume " + id, false, hasMatch);
-      button(g, "Void match", "msgulag void " + id, true, hasMatch);
+      String needArena = ar.matches(ID) ? null : "Type an arena name first.";
+      String needMatch = id.matches(ID) ? null : "Type a match id first.";
+      String needBegin = needArena != null ? needArena
+         : a == null ? "Left click a player for A." : targetB == null ? "Right click a player for B."
+         : a.equals(targetB) ? "A and B must be different players." : null;
+      button(g, "Begin A vs B", "msgulag begin " + ar + " " + a + " " + targetB, false, needBegin, "Start a gulag fight in this arena.");
+      button(g, "Resume match", "msgulag resume " + id, false, needMatch, "Carry on a stopped match.");
+      button(g, "Void match", "msgulag void " + id, true, needMatch, "Cancel this match with no winner.");
       newline(6);
-      button(g, "Arena info", "msgulag arena info " + ar, false, hasArena);
-      button(g, "Set A here", "msgulag arena set " + ar + " a", false, hasArena);
-      button(g, "Set B here", "msgulag arena set " + ar + " b", false, hasArena);
-      button(g, "Set exit here", "msgulag arena set " + ar + " exit", false, hasArena);
-      button(g, "Remove exit " + (slot.value().isEmpty() ? "#" : slot.value()), "msgulag exits remove " + slot.value(), true, slot.value().matches("10|[1-9]"));
+      button(g, "Arena info", "msgulag arena info " + ar, false, needArena, "Show this arena's points.");
+      button(g, "Set A here", "msgulag arena set " + ar + " a", false, needArena, "Make where you stand fighter A's spawn.");
+      button(g, "Set B here", "msgulag arena set " + ar + " b", false, needArena, "Make where you stand fighter B's spawn.");
+      button(g, "Set exit here", "msgulag arena set " + ar + " exit", false, needArena, "Make where you stand this arena's exit.");
+      String s = slot.value();
+      button(g, "Remove exit " + (s.isEmpty() ? "#" : s), "msgulag exits remove " + s, true,
+         s.matches("10|[1-9]") ? null : "Type an exit number 1-10 first.", "Delete this numbered exit point.");
    }
 
    private void directorTab(GuiGraphicsExtractor g) {
-      label(g, "TIMELINE");
-      button(g, "Status", "msdirector status", false, true);
-      button(g, "List cues", "msdirector list", false, true);
+      label(g, "timeline");
+      button(g, "Status", "msdirector status", false, null, "Show the timeline clock and next cue.");
+      button(g, "List cues", "msdirector list", false, null, "List every cue.");
       newline(12);
-      label(g, "NEW CUE");
-      field(g, cueId);
-      field(g, cueSeconds);
-      field(g, cueText);
+      label(g, "new cue");
+      field(g, cueId, "A short name for the cue, e.g. intro.");
+      field(g, cueSeconds, "Seconds after going live when it fires.");
+      field(g, cueText, "The message to show, or pick an action below.");
+      newline(4);
+      g.text(font, sc("actions:"), cx, cy + 5, FAINT, false);
+      cx += font.width(sc("actions:")) + 6;
+      chip(g, "duo_lock", "Fill in the lock-duo-invites action.");
+      chip(g, "duo_unlock", "Fill in the unlock-duo-invites action.");
       newline(6);
       String id = cueId.value();
       String sec = cueSeconds.value();
       String txt = cueText.value();
-      boolean ok = id.matches("[A-Za-z0-9_\\-]+") && sec.matches("\\d{1,5}");
-      button(g, "Add message cue", "msdirector add " + id + " " + sec + " " + txt, false, ok && !txt.isEmpty());
-      button(g, "Add action cue", "msdirector action add " + id + " " + sec + " " + txt, false, ok && txt.matches("duo_lock|duo_unlock"));
+      String needIdSec = !id.matches(ID) ? "Type a cue id first." : !sec.matches("\\d{1,5}") ? "Type the seconds first." : null;
+      boolean isAction = txt.matches("duo_lock|duo_unlock");
+      button(g, "Add message cue", "msdirector add " + id + " " + sec + " " + txt, false,
+         needIdSec != null ? needIdSec : txt.isEmpty() ? "Type the message first." : isAction ? "That is an action: use Add action cue." : null,
+         "Show this message at that time.");
+      button(g, "Add action cue", "msdirector action add " + id + " " + sec + " " + txt, false,
+         needIdSec != null ? needIdSec : isAction ? null : "Pick duo_lock or duo_unlock above.", "Run this action at that time.");
       newline(12);
-      label(g, "CUE  uses the id above");
-      boolean hasId = id.matches("[A-Za-z0-9_\\-]+");
-      button(g, "Fire now", "msdirector fire " + id, false, hasId);
-      button(g, "Skip", "msdirector skip " + id, false, hasId);
-      button(g, "Remove", "msdirector remove " + id, true, hasId);
+      label(g, "existing cue (uses the id above)");
+      String needId = id.matches(ID) ? null : "Type a cue id first.";
+      button(g, "Fire now", "msdirector fire " + id, false, needId, "Run this cue immediately.");
+      button(g, "Skip", "msdirector skip " + id, false, needId, "Mark this cue done without running it.");
+      button(g, "Remove", "msdirector remove " + id, true, needId, "Delete this cue.");
    }
 
    // ---- building blocks ----
@@ -318,32 +398,43 @@ public final class AdminPanelScreen extends Screen {
       if (cx != left) {
          newline(0);
       }
-      g.text(font, styled(s, MED), cx, cy, FAINT, false);
+      g.text(font, sc(s), cx, cy, FAINT, false);
       cy += 13;
    }
 
    private void newline(int gap) {
       cx = left;
-      cy += 16 + gap;
+      cy += BTN_H + 3 + gap;
    }
 
-   private void button(GuiGraphicsExtractor g, String label, String command, boolean danger, boolean enabled) {
+   /** whyDisabled == null means the button is clickable; otherwise it is greyed out and the reason shows on hover. */
+   private void button(GuiGraphicsExtractor g, String label, String command, boolean danger, String whyDisabled, String help) {
+      boolean enabled = whyDisabled == null;
       boolean isArmed = danger && label.equals(armed) && System.currentTimeMillis() - armedAt < 3000;
-      String shown = isArmed ? "Confirm " + label.toLowerCase() : label;
-      Component c = styled(shown, MED);
-      int bw = font.width(c) + 14;
+      Component c = sc(isArmed ? "Click again to confirm" : label);
+      int bw = font.width(c) + 16;
       if (cx + bw > right && cx != left) {
          newline(4);
       }
       int x1 = cx + bw;
-      int y1 = cy + 14;
-      boolean hover = enabled && inside(cx, cy, x1, y1);
-      g.fill(cx, cy, x1, y1, isArmed ? 0x30E0646A : hover ? BTN_HOVER : BTN);
+      int y1 = cy + BTN_H;
+      boolean over = inside(cx, cy, x1, y1);
+      boolean hover = enabled && over;
+      g.fill(cx, cy, x1, y1, isArmed ? 0x30E0646A : hover ? BTN_HOVER : enabled ? BTN : 0x0AFFFFFF);
       if (isArmed) {
-         g.outline(cx, cy, bw, 14, DANGER);
+         g.outline(cx, cy, bw, BTN_H, DANGER);
       }
       int color = !enabled ? FAINT : danger ? DANGER : TEXT;
-      g.text(font, c, cx + 7, cy + 3, color, false);
+      g.text(font, c, cx + 8, cy + 4, color, false);
+      if (over) {
+         if (!enabled) {
+            hint = whyDisabled;
+            hintWarn = true;
+         } else {
+            hint = danger ? help + (isArmed ? " Click again to do it." : " Needs two clicks.") : help;
+            hintCmd = command;
+         }
+      }
       if (enabled) {
          hits.add(new Hit(cx, cy, x1, y1, b -> {
             if (danger && !isArmed) {
@@ -358,30 +449,46 @@ public final class AdminPanelScreen extends Screen {
       cx = x1 + 5;
    }
 
-   private void field(GuiGraphicsExtractor g, Field f) {
+   /** small text chip that fills the cue message field */
+   private void chip(GuiGraphicsExtractor g, String value, String help) {
+      Component c = styled(value, REG);
+      int bw = font.width(c) + 10;
+      boolean over = inside(cx, cy + 1, cx + bw, cy + BTN_H - 1);
+      g.fill(cx, cy + 1, cx + bw, cy + BTN_H - 1, over ? BTN_HOVER : BTN);
+      g.text(font, c, cx + 5, cy + 4, value.equals(cueText.value()) ? ACCENT : MUTED, false);
+      if (over) {
+         hint = help;
+      }
+      hits.add(new Hit(cx, cy, cx + bw, cy + BTN_H, b -> cueText.text = value));
+      cx += bw + 4;
+   }
+
+   private void field(GuiGraphicsExtractor g, Field f, String help) {
       if (cx + f.width > right && cx != left) {
          newline(4);
       }
       boolean focus = f == focused;
-      g.fill(cx, cy, cx + f.width, cy + 14, focus ? 0x1CFFFFFF : 0x0DFFFFFF);
-      g.fill(cx, cy + 13, cx + f.width, cy + 14, focus ? ACCENT : EDGE);
+      g.fill(cx, cy, cx + f.width, cy + BTN_H, focus ? 0x1CFFFFFF : 0x0DFFFFFF);
+      g.fill(cx, cy + BTN_H - 1, cx + f.width, cy + BTN_H, focus ? ACCENT : EDGE);
       String body = f.text.isEmpty() && !focus ? f.hint : f.text;
       String visible = fitTail(body, f.width - 10);
-      g.text(font, styled(visible, REG), cx + 5, cy + 3, f.text.isEmpty() && !focus ? FAINT : TEXT, false);
+      g.text(font, styled(visible, REG), cx + 5, cy + 4, f.text.isEmpty() && !focus ? FAINT : TEXT, false);
       if (focus && System.currentTimeMillis() / 500L % 2L == 0L) {
          int caret = cx + 5 + font.width(styled(visible, REG));
-         g.fill(caret, cy + 3, caret + 1, cy + 11, ACCENT);
+         g.fill(caret, cy + 3, caret + 1, cy + 13, ACCENT);
+      }
+      if (inside(cx, cy, cx + f.width, cy + BTN_H)) {
+         hint = help + (focus ? "  Ctrl+V pastes, Ctrl+Backspace clears." : "  Click to type.");
       }
       int x = cx;
-      hits.add(new Hit(x, cy, x + f.width, cy + 14, b -> focused = f));
+      hits.add(new Hit(x, cy, x + f.width, cy + BTN_H, b -> focused = f));
       cx += f.width + 5;
    }
 
    private void players(GuiGraphicsExtractor g, boolean allowB) {
       List<String> names = onlineNames();
       if (names.isEmpty()) {
-         g.text(font, styled("no players online", REG), cx, cy + 3, FAINT, false);
-         cx = left;
+         g.text(font, styled("no players online", REG), cx, cy + 4, FAINT, false);
          return;
       }
       for (String name : names) {
@@ -389,17 +496,21 @@ public final class AdminPanelScreen extends Screen {
          boolean isB = allowB && name.equals(targetB);
          String tag = isA ? "A  " : isB ? "B  " : "";
          Component c = styled(tag + name, MED);
-         int bw = font.width(c) + 12;
+         int bw = font.width(c) + 14;
          if (cx + bw > right && cx != left) {
             newline(2);
          }
-         boolean hover = inside(cx, cy, cx + bw, cy + 14);
-         g.fill(cx, cy, cx + bw, cy + 14, hover ? BTN_HOVER : BTN);
+         boolean hover = inside(cx, cy, cx + bw, cy + BTN_H);
+         g.fill(cx, cy, cx + bw, cy + BTN_H, hover ? BTN_HOVER : BTN);
          if (isA || isB) {
-            g.outline(cx, cy, bw, 14, isA ? ACCENT : MUTED);
+            g.outline(cx, cy, bw, BTN_H, isA ? ACCENT : MUTED);
          }
-         g.text(font, c, cx + 6, cy + 3, isA ? ACCENT : isB ? TEXT : MUTED, false);
-         hits.add(new Hit(cx, cy, cx + bw, cy + 14, b -> {
+         g.text(font, c, cx + 7, cy + 4, isA ? ACCENT : isB ? TEXT : MUTED, false);
+         if (hover) {
+            hint = allowB ? "Left click to make " + name + " player A, right click for player B. Click again to clear."
+               : isA ? "Click again to clear the selection." : "Select " + name + " for the buttons below.";
+         }
+         hits.add(new Hit(cx, cy, cx + bw, cy + BTN_H, b -> {
             if (allowB && b == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
                targetB = name.equals(targetB) ? null : name;
             } else {
@@ -438,9 +549,16 @@ public final class AdminPanelScreen extends Screen {
    @Override
    public boolean keyPressed(KeyEvent e) {
       if (focused != null) {
+         if (e.isPaste()) {
+            String clip = Minecraft.getInstance().keyboardHandler.getClipboard().replaceAll("[\\r\\n\\t]", " ");
+            focused.text = (focused.text + clip).substring(0, Math.min(120, focused.text.length() + clip.length()));
+            return true;
+         }
          switch (e.key()) {
             case GLFW.GLFW_KEY_BACKSPACE -> {
-               if (!focused.text.isEmpty()) {
+               if (e.hasControlDown()) {
+                  focused.text = "";
+               } else if (!focused.text.isEmpty()) {
                   focused.text = focused.text.substring(0, focused.text.offsetByCodePoints(focused.text.length(), -1));
                }
             }
@@ -450,10 +568,43 @@ public final class AdminPanelScreen extends Screen {
          }
          return true;
       }
+      if (MinecraftSundayCoreClient.openPanel.matches(e)) {
+         onClose();
+         return true;
+      }
+      int n = e.key() - GLFW.GLFW_KEY_1;
+      if (n >= 0 && n < Tab.values().length) {
+         switchTab(Tab.values()[n]);
+         return true;
+      }
       return super.keyPressed(e);
    }
 
    // ---- helpers ----
+
+   private void switchTab(Tab t) {
+      tab = t;
+      focused = null;
+      armed = null;
+   }
+
+   private static String needA() {
+      return targetA == null ? "Pick a player above first." : null;
+   }
+
+   /** null when the event is in one of these phases (or the phase is unknown), otherwise the reason the button is off */
+   private static String onlyFrom(String... phases) {
+      String ph = MinecraftSundayCoreClient.phase;
+      if (ph.equals("?")) {
+         return null;
+      }
+      for (String p : phases) {
+         if (p.equals(ph)) {
+            return null;
+         }
+      }
+      return "Not while " + ph + ". Works from: " + String.join(", ", phases);
+   }
 
    private void send(String command) {
       Minecraft mc = Minecraft.getInstance();
@@ -489,6 +640,27 @@ public final class AdminPanelScreen extends Screen {
 
    private static Component styled(String s, FontDescription f) {
       return Component.literal(s).withStyle(st -> st.withFont(f));
+   }
+
+   /** small caps: capitals stay full size, lower-case letters become smaller capitals */
+   private static Component sc(String s) {
+      MutableComponent out = Component.empty();
+      StringBuilder run = new StringBuilder();
+      boolean small = false;
+      for (int i = 0; i < s.length(); i++) {
+         char ch = s.charAt(i);
+         boolean lower = Character.isLowerCase(ch);
+         if (run.length() > 0 && lower != small) {
+            out.append(styled(run.toString(), small ? SMALL : MED));
+            run.setLength(0);
+         }
+         small = lower;
+         run.append(lower ? Character.toUpperCase(ch) : ch);
+      }
+      if (run.length() > 0) {
+         out.append(styled(run.toString(), small ? SMALL : MED));
+      }
+      return out;
    }
 
    private String fit(String s, int maxWidth) {
