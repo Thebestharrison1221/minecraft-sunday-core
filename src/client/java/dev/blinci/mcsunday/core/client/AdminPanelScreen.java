@@ -2,6 +2,7 @@ package dev.blinci.mcsunday.core.client;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.IntConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -12,7 +13,6 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 
@@ -37,10 +37,8 @@ public final class AdminPanelScreen extends Screen {
    private static final int MAX_SCALE = 6;
    private static final FontDescription[] REGS = fonts("regular");
    private static final FontDescription[] MEDS = fonts("medium");
-   private static final FontDescription[] SMALLS = fonts("small");
    private static FontDescription REG = REGS[1];
    private static FontDescription MED = MEDS[1];
-   private static FontDescription SMALL = SMALLS[1];
 
    private static FontDescription[] fonts(String weight) {
       FontDescription[] out = new FontDescription[MAX_SCALE];
@@ -129,7 +127,6 @@ public final class AdminPanelScreen extends Screen {
       int scale = Math.max(1, Math.min(MAX_SCALE, Minecraft.getInstance().getWindow().getGuiScale()));
       REG = REGS[scale - 1];
       MED = MEDS[scale - 1];
-      SMALL = SMALLS[scale - 1];
       hits.clear();
       hint = null;
       hintCmd = null;
@@ -155,7 +152,7 @@ public final class AdminPanelScreen extends Screen {
       Component close = sc("esc / right shift to close");
       int closeX = x0 + w - 10 - font.width(close);
       g.text(font, close, closeX, y0 + 8, FAINT, false);
-      Component phaseValue = styled(ph, MED);
+      Component phaseValue = sc(ph);
       Component phaseLabel = sc("phase ");
       int phx = closeX - 18 - font.width(phaseValue) - font.width(phaseLabel);
       g.text(font, phaseLabel, phx, y0 + 8, FAINT, false);
@@ -642,25 +639,16 @@ public final class AdminPanelScreen extends Screen {
       return Component.literal(s).withStyle(st -> st.withFont(f));
    }
 
-   /** small caps: capitals stay full size, lower-case letters become smaller capitals */
+   // a-z as the Unicode small capitals servers use, drawn in the vanilla font
+   private static final String SMALL_CAPS =
+      "1D0002991D041D051D07A7300262029C026A1D0A1D0B029F1D0D02741D0F1D1801EB0280A7311D1B1D1C1D201D21x028F1D22";
+
    private static Component sc(String s) {
-      MutableComponent out = Component.empty();
-      StringBuilder run = new StringBuilder();
-      boolean small = false;
-      for (int i = 0; i < s.length(); i++) {
-         char ch = s.charAt(i);
-         boolean lower = Character.isLowerCase(ch);
-         if (run.length() > 0 && lower != small) {
-            out.append(styled(run.toString(), small ? SMALL : MED));
-            run.setLength(0);
-         }
-         small = lower;
-         run.append(lower ? Character.toUpperCase(ch) : ch);
+      StringBuilder out = new StringBuilder(s.length());
+      for (char ch : s.toLowerCase(Locale.ROOT).toCharArray()) {
+         out.append(ch >= 'a' && ch <= 'z' ? SMALL_CAPS.charAt(ch - 'a') : ch);
       }
-      if (run.length() > 0) {
-         out.append(styled(run.toString(), small ? SMALL : MED));
-      }
-      return out;
+      return Component.literal(out.toString());
    }
 
    private String fit(String s, int maxWidth) {
