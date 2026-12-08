@@ -38,10 +38,12 @@ public final class CountdownClient {
    private static final Identifier EFFECT = Identifier.fromNamespaceAndPath(MinecraftSundayCore.ID, "countdown");
    private static final float GO_FADE = 1.6F;
 
-   private static final int WHITE = 0xFFF4F5F7;
-   private static final int FAINT = 0xFF8E959F;
-   private static final int ACCENT = 0xFFF0B055;
-   private static final int GREEN = 0xFF7FE08A;
+   private static final int IVORY = 0xFFEDE6DA;
+   private static final int AMBER = 0xFFFFC66D;
+   private static final int MINT = 0xFF9BE8B4;
+   private static final int LABEL = 0xB4EDE6DA;
+   private static final int SHADOW = 0x70000000;
+   private static final int LETTERBOX = 0xF2050608;
 
    private static int remaining = -1; // seconds left; 0 = GO; -1 = idle
    private static int total;
@@ -163,30 +165,52 @@ public final class CountdownClient {
 
       boolean go = remaining == 0;
       float t = go ? since(goNanos) : since(lastPacketNanos);
-      float cx = g.guiWidth() / 2.0F + swayX;
-      float cy = g.guiHeight() * 0.22F;
-      float in = Math.min(1.0F, since(startNanos) * 3.0F);
+      float in = ease(Math.min(1.0F, since(startNanos) / 0.6F));
       float out = go ? Mth.clamp((t - 0.6F) / 0.8F, 0.0F, 1.0F) : 0.0F;
       float alpha = in * (1.0F - out);
 
-      Component label = AdminPanelScreen.sc(go ? "live" : "starting in");
-      g.text(font, label, Math.round(cx - font.width(label) / 2.0F), Math.round(cy - 26.0F), fade(FAINT, alpha), false);
+      // cinematic bars slide in for the countdown and pull away on GO
+      float bars = in * (go ? 1.0F - ease(Mth.clamp((t - 0.1F) / 0.5F, 0.0F, 1.0F)) : 1.0F);
+      int barH = Math.round(g.guiHeight() * 0.085F * bars);
+      if (barH > 0) {
+         g.fill(0, 0, g.guiWidth(), barH, LETTERBOX);
+         g.fill(0, g.guiHeight() - barH, g.guiWidth(), g.guiHeight(), LETTERBOX);
+      }
+
+      float cx = g.guiWidth() / 2.0F + swayX;
+      float cy = g.guiHeight() * 0.27F;
+      float scale = 5.0F;
 
       // each new number drops in from just above
-      float drop = 1.0F - ease(Math.min(1.0F, t / 0.18F));
+      float drop = 1.0F - ease(Math.min(1.0F, t / 0.2F));
       String big = go ? "GO" : String.valueOf(remaining);
-      int color = go ? GREEN : remaining <= 3 ? ACCENT : WHITE;
+      int color = go ? MINT : remaining <= 3 ? AMBER : IVORY;
+      float numberAlpha = alpha * (1.0F - drop * 0.8F);
+      float ny = cy - drop * 6.0F - out * 8.0F;
       g.pose().pushMatrix();
-      g.pose().translate(cx, cy - drop * 6.0F - out * 8.0F);
-      g.pose().scale(4.0F, 4.0F);
-      g.text(font, big, -font.width(big) / 2, -4, fade(color, alpha * (1.0F - drop * 0.8F)), false);
+      g.pose().translate(cx, ny);
+      g.pose().scale(scale, scale);
+      int w = font.width(big);
+      g.text(font, big, -w / 2 + 1, -3, fade(SHADOW, numberAlpha), false);
+      g.text(font, big, -w / 2, -4, fade(color, numberAlpha), false);
       g.pose().popMatrix();
 
-      int bw = 60;
-      int x0 = Math.round(cx - bw / 2.0F);
-      int y0 = Math.round(cy + 22.0F);
-      g.fill(x0, y0, x0 + bw, y0 + 1, fade(0x40FFFFFF, alpha));
-      g.fill(x0, y0, x0 + Math.round(bw * progress()), y0 + 1, fade(color, alpha));
+      // letter-spaced label sitting just above the number
+      tracked(g, font, go ? "live" : "starting in", cx, ny - 4.0F * scale - 13.0F, fade(LABEL, alpha));
+   }
+
+   private static void tracked(GuiGraphicsExtractor g, Font font, String text, float cx, float y, int color) {
+      int spacing = 2;
+      int width = -spacing;
+      for (int i = 0; i < text.length(); i++) {
+         width += font.width(AdminPanelScreen.sc(text.substring(i, i + 1))) + spacing;
+      }
+      float x = cx - width / 2.0F;
+      for (int i = 0; i < text.length(); i++) {
+         Component ch = AdminPanelScreen.sc(text.substring(i, i + 1));
+         g.text(font, ch, Math.round(x), Math.round(y), color, false);
+         x += font.width(ch) + spacing;
+      }
    }
 
    // ---- timing ----
