@@ -70,8 +70,9 @@ Off by default. Turn it on from the panel (Event tab > Countdown upgrade) or wit
 set the length with `/mscore config countdownSeconds <3-60>` (default 10). Saved in `config/mcsunday_core.properties`.
 
 When it is on, `/mscore countdown` runs a real timer and the event goes LIVE by itself at zero (Start still works early).
-Players with this mod on their client get cinematic bars and a large number, and the world starts grey and fills back
-up with colour from the centre as it reaches zero; GO punches the view in. Players without the mod see the numbers as normal titles.
+Players with this mod on their client get cinematic bars and a large number. The world drops away into a black-and-white
+void, then the chunks fall back into place, nearest first, as the colour returns; the last land on zero. Works with
+vanilla rendering, Sodium and Mirror. Players without the mod see the numbers as normal titles.
 
 The same jar works on the server and the client. Only admins need it in their client `mods` folder; players without
 it can still join. Labels use the small caps letters in the normal Minecraft font.

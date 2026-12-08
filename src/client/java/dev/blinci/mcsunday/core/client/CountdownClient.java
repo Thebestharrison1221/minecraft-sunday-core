@@ -22,6 +22,8 @@ import net.minecraft.client.renderer.PostPass;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 
 /** Client half of the countdown upgrade: a big number on the HUD and the world shader. */
 public final class CountdownClient {
@@ -41,8 +43,8 @@ public final class CountdownClient {
    private static final int IVORY = 0xFFEDE6DA;
    private static final int AMBER = 0xFFFFC66D;
    private static final int MINT = 0xFF9BE8B4;
-   private static final int LABEL = 0xB4EDE6DA;
-   private static final int SHADOW = 0x70000000;
+   private static final int LABEL = 0xF0EDE6DA;
+   private static final int SHADOW = 0x55000000;
    private static final int LETTERBOX = 0xF2050608;
 
    private static int remaining = -1; // seconds left; 0 = GO; -1 = idle
@@ -116,10 +118,11 @@ public final class CountdownClient {
 
    /** called at the start of every frame: feeds progress and time into the shader */
    public static void beforeFrame() {
+      Minecraft mc = Minecraft.getInstance();
+      updateFall(mc);
       if (!active()) {
          return;
       }
-      Minecraft mc = Minecraft.getInstance();
       if (!EFFECT.equals(mc.gameRenderer.currentPostEffect())) {
          return;
       }
@@ -165,41 +168,57 @@ public final class CountdownClient {
 
       boolean go = remaining == 0;
       float t = go ? since(goNanos) : since(lastPacketNanos);
-      float in = ease(Math.min(1.0F, since(startNanos) / 0.6F));
-      float out = go ? Mth.clamp((t - 0.6F) / 0.8F, 0.0F, 1.0F) : 0.0F;
+      float in = smooth(Math.min(1.0F, since(startNanos) / 0.9F));
+      float out = go ? smooth(Mth.clamp((t - 0.7F) / 0.8F, 0.0F, 1.0F)) : 0.0F;
       float alpha = in * (1.0F - out);
 
-      // cinematic bars slide in for the countdown and pull away on GO
-      float bars = in * (go ? 1.0F - ease(Mth.clamp((t - 0.1F) / 0.5F, 0.0F, 1.0F)) : 1.0F);
-      int barH = Math.round(g.guiHeight() * 0.085F * bars);
+      // cinematic bars ease in for the countdown and ease away after GO
+      float bars = in * (go ? 1.0F - smooth(Mth.clamp((t - 0.15F) / 0.9F, 0.0F, 1.0F)) : 1.0F);
+      int barH = Math.round(g.guiHeight() * 0.08F * bars);
       if (barH > 0) {
          g.fill(0, 0, g.guiWidth(), barH, LETTERBOX);
          g.fill(0, g.guiHeight() - barH, g.guiWidth(), g.guiHeight(), LETTERBOX);
       }
 
       float cx = g.guiWidth() / 2.0F + swayX;
-      float cy = g.guiHeight() * 0.27F;
-      float scale = 5.0F;
+      float cy = g.guiHeight() * 0.28F;
+      float scale = 6.0F;
 
-      // each new number drops in from just above
-      float drop = 1.0F - ease(Math.min(1.0F, t / 0.2F));
+      // numbers crossfade: the old one shrinks away as the new one settles in
+      float swap = smooth(Math.min(1.0F, t / 0.35F));
+      if (swap < 1.0F && (go || remaining < total)) {
+         int prev = go ? 1 : remaining + 1;
+         number(g, font, String.valueOf(prev), cx, cy, scale * (1.0F - 0.08F * swap), colorFor(prev), alpha * (1.0F - swap));
+      }
       String big = go ? "GO" : String.valueOf(remaining);
-      int color = go ? MINT : remaining <= 3 ? AMBER : IVORY;
-      float numberAlpha = alpha * (1.0F - drop * 0.8F);
-      float ny = cy - drop * 6.0F - out * 8.0F;
-      g.pose().pushMatrix();
-      g.pose().translate(cx, ny);
-      g.pose().scale(scale, scale);
-      int w = font.width(big);
-      g.text(font, big, -w / 2 + 1, -3, fade(SHADOW, numberAlpha), false);
-      g.text(font, big, -w / 2, -4, fade(color, numberAlpha), false);
-      g.pose().popMatrix();
+      number(g, font, big, cx, cy, scale * (1.06F - 0.06F * swap), go ? MINT : colorFor(remaining), alpha * swap);
 
-      // letter-spaced label sitting just above the number
-      tracked(g, font, go ? "live" : "starting in", cx, ny - 4.0F * scale - 13.0F, fade(LABEL, alpha));
+      // letter-spaced label above the number
+      tracked(g, font, go ? "live" : "starting in", cx, cy - 4.0F * scale - 14.0F, alpha);
    }
 
-   private static void tracked(GuiGraphicsExtractor g, Font font, String text, float cx, float y, int color) {
+   private static int colorFor(int n) {
+      return n <= 3 ? AMBER : IVORY;
+   }
+
+   private static void number(GuiGraphicsExtractor g, Font font, String s, float cx, float cy, float scale, int color, float alpha) {
+      if (alpha <= 0.01F) {
+         return;
+      }
+      int w = font.width(s);
+      g.pose().pushMatrix();
+      g.pose().translate(cx, cy);
+      g.pose().scale(scale, scale);
+      // soft, tight shadow (a fraction of a font pixel) so the number reads on bright sky
+      g.pose().pushMatrix();
+      g.pose().translate(0.25F, 0.3F);
+      g.text(font, s, -w / 2, -4, fade(SHADOW, alpha), false);
+      g.pose().popMatrix();
+      g.text(font, s, -w / 2, -4, fade(color, alpha), false);
+      g.pose().popMatrix();
+   }
+
+   private static void tracked(GuiGraphicsExtractor g, Font font, String text, float cx, float y, float alpha) {
       int spacing = 2;
       int width = -spacing;
       for (int i = 0; i < text.length(); i++) {
@@ -208,9 +227,96 @@ public final class CountdownClient {
       float x = cx - width / 2.0F;
       for (int i = 0; i < text.length(); i++) {
          Component ch = AdminPanelScreen.sc(text.substring(i, i + 1));
-         g.text(font, ch, Math.round(x), Math.round(y), color, false);
+         g.text(font, ch, Math.round(x) + 1, Math.round(y) + 1, fade(SHADOW, alpha), false);
+         g.text(font, ch, Math.round(x), Math.round(y), fade(LABEL, alpha), false);
          x += font.width(ch) + spacing;
       }
+   }
+
+   // ---- world falling away and back into place ----
+   // Keep the maths here in step with assets/mcsunday_core/shaders/sodium/block_layer_opaque.vsh.
+
+   // per-frame values read for every chunk section
+   private static boolean falling;
+   private static float fallProgress;
+   private static float fallAway;
+   private static double fallX;
+   private static double fallZ;
+   private static float fallRadius;
+
+   private static void updateFall(Minecraft mc) {
+      falling = remaining > 0 && mc.player != null;
+      if (!falling) {
+         return;
+      }
+      fallProgress = progress();
+      // everything drops away over the first 15% of the countdown (1.5s at most)
+      fallAway = Math.min(1.0F, since(startNanos) / Math.min(1.5F, total * 0.15F));
+      fallX = mc.player.getX();
+      fallZ = mc.player.getZ();
+      fallRadius = Math.max(32.0F, mc.options.getEffectiveRenderDistance() * 16.0F);
+   }
+
+   public static boolean isFalling() {
+      return falling;
+   }
+
+   /** how far back into place a section is: 0 still gone, 1 landed; nearest first, the last on zero */
+   private static float landing(int x, int z, float h) {
+      double dx = x + 8 - fallX;
+      double dz = z + 8 - fallZ;
+      float order = (float) Math.min(1.0, Math.sqrt(dx * dx + dz * dz) / fallRadius) * 0.85F + h * 0.15F;
+      return Mth.clamp((fallProgress - 0.18F - order * 0.52F) / 0.3F, 0.0F, 1.0F);
+   }
+
+   /** how far a section has dropped away at the start, staggered a little per section */
+   private static float away(float h) {
+      return Mth.clamp(fallAway * 1.4F - h * 0.4F, 0.0F, 1.0F);
+   }
+
+   public static Matrix4fc sectionMatrix(Matrix4f m, int x, int y, int z) {
+      return m.translate(0.0F, sectionOffset(x, y, z), 0.0F);
+   }
+
+   /** set once Mirror's terrain shaders have been patched to read the sub-block offset */
+   public static volatile boolean mirrorShaderPatched;
+
+   /** vertical offset of a section in blocks */
+   public static float sectionOffset(int x, int y, int z) {
+      float h = hash(x, y, z);
+      float lp = landing(x, z, h);
+      if (lp <= 0.0F) {
+         float a = away(h);
+         // eases into a drop, then is parked far out of sight so the world is a clean void
+         return a >= 1.0F ? -4096.0F : -80.0F * a * a;
+      }
+      float u = 1.0F - lp;
+      return 90.0F * u * u * u; // comes down from high above and eases gently into place
+   }
+
+   public static float sectionVisibility(float visibility, int x, int y, int z) {
+      float h = hash(x, y, z);
+      float lp = landing(x, z, h);
+      float shown = lp <= 0.0F ? 1.0F - smooth(away(h)) : smooth(Math.min(1.0F, lp / 0.4F));
+      return visibility * shown;
+   }
+
+   /** with Sodium, its chunk fade-in slot carries progress and drop-away to the chunk shader; negative marks it as ours */
+   public static float sodiumFadeSlot(float fadeInFactor) {
+      if (!falling) {
+         return fadeInFactor;
+      }
+      int p = Math.round(fallProgress * 1023.0F);
+      int a = Math.round(fallAway * 1023.0F);
+      return -(p * 1024 + a + 1.0F);
+   }
+
+   private static float hash(int x, int y, int z) {
+      int h = x * 73856093 ^ y * 19349663 ^ z * 83492791;
+      h ^= h >>> 13;
+      h *= 0x5bd1e995;
+      h ^= h >>> 15;
+      return (h & 0xFFFF) / 65535.0F;
    }
 
    // ---- timing ----
@@ -231,8 +337,8 @@ public final class CountdownClient {
       return (System.nanoTime() - nanos) / 1.0E9F;
    }
 
-   private static float ease(float t) {
-      return 1.0F - (1.0F - t) * (1.0F - t) * (1.0F - t);
+   private static float smooth(float t) {
+      return t * t * (3.0F - 2.0F * t);
    }
 
    private static int fade(int argb, float alpha) {
