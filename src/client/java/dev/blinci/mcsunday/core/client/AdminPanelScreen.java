@@ -65,6 +65,7 @@ public final class AdminPanelScreen extends Screen {
    private static final Field cueId = new Field("cue id", 70);
    private static final Field cueSeconds = new Field("at sec", 48);
    private static final Field cueText = new Field("message to show", 190);
+   private static final Field countdownLength = new Field("seconds", 56);
 
    private static final String ID = "[A-Za-z0-9_\\-]+";
 
@@ -242,6 +243,18 @@ public final class AdminPanelScreen extends Screen {
       button(g, "Integrations", "mscore integrations", false, null, "Show which optional mods are connected.");
       button(g, "Diagnostics", "mscore diagnostics", false, null, "Run the built-in health checks.");
       button(g, "Privacy note", "mscore recovery privacy", false, null, "What player snapshots store.");
+      newline(12);
+      label(g, "countdown upgrade");
+      button(g, "Turn on", "mscore config countdownUpgrade on", false, null,
+         "Countdown shows a big on-screen board and screen effects, and the event goes live by itself at zero.");
+      button(g, "Turn off", "mscore config countdownUpgrade off", false, null, "Back to the plain countdown: staff press Start.");
+      button(g, "Show setting", "mscore config", false, null, "Show whether the upgrade is on and how long it counts.");
+      newline(4);
+      field(g, countdownLength, "How many seconds the upgraded countdown lasts (3-60).");
+      String len = countdownLength.value();
+      button(g, "Set length", "mscore config countdownSeconds " + len, false,
+         len.matches("\\d{1,2}") && Integer.parseInt(len) >= 3 && Integer.parseInt(len) <= 60 ? null : "Type 3 to 60 seconds first.",
+         "Change how long the upgraded countdown lasts.");
    }
 
    private void lifecycle(GuiGraphicsExtractor g, String label, String cmd, String help, String next, String... from) {
@@ -619,7 +632,7 @@ public final class AdminPanelScreen extends Screen {
    private static final String SMALL_CAPS =
       "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
 
-   private static Component sc(String s) {
+   static Component sc(String s) {
       StringBuilder out = new StringBuilder(s.length());
       for (char ch : s.toLowerCase(Locale.ROOT).toCharArray()) {
          out.append(ch >= 'a' && ch <= 'z' ? SMALL_CAPS.charAt(ch - 'a') : ch);

@@ -31,6 +31,8 @@ public final class MinecraftSundayCoreClient implements ClientModInitializer {
       openPanel = KeyMappingHelper.registerKeyMapping(new KeyMapping(
          "key.mcsunday_core.panel", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, KeyMapping.Category.MULTIPLAYER));
 
+      CountdownClient.register();
+
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
          while (openPanel.consumeClick()) {
             if (mc.gui.screen() == null && mc.player != null) {

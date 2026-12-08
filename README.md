@@ -64,5 +64,15 @@ or `/msdirector` command, so you still need op (moderator) on the server.
 - Red buttons need a second click within 3 seconds.
 - The strip at the bottom shows the server's replies, with errors in red.
 
+## Countdown upgrade
+
+Off by default. Turn it on from the panel (Event tab > Countdown upgrade) or with `/mscore config countdownUpgrade on`;
+set the length with `/mscore config countdownSeconds <3-60>` (default 10). Saved in `config/mcsunday_core.properties`.
+
+When it is on, `/mscore countdown` runs a real timer and the event goes LIVE by itself at zero (Start still works early).
+Players with this mod on their client get an on-screen countdown board and a screen effect: the world starts grey and
+warped, and colour pours in from the centre as it reaches 1, then GO flashes. Players without the mod see the numbers
+as normal titles.
+
 The same jar works on the server and the client. Only admins need it in their client `mods` folder; players without
 it can still join. Labels use the small caps letters in the normal Minecraft font.

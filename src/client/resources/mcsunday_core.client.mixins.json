@@ -2,6 +2,6 @@
   "required": true,
   "package": "dev.blinci.mcsunday.core.client.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["SystemChatMixin"],
+  "client": ["GameRendererMixin", "PostChainAccessor", "PostPassMixin", "SystemChatMixin"],
   "injectors": { "defaultRequire": 1 }
 }
