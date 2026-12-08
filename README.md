@@ -70,9 +70,10 @@ Off by default. Turn it on from the panel (Event tab > Countdown upgrade) or wit
 set the length with `/mscore config countdownSeconds <3-60>` (default 10). Saved in `config/mcsunday_core.properties`.
 
 When it is on, `/mscore countdown` runs a real timer and the event goes LIVE by itself at zero (Start still works early).
-Players with this mod on their client get an on-screen countdown board and a screen effect: the world starts grey and
-warped, and colour pours in from the centre as it reaches 1, then GO flashes. Players without the mod see the numbers
-as normal titles.
+Players with this mod on their client get an animated dial (numbers slam in, sparks, a ring that fills as time runs
+out) and a screen effect: the world starts grey and warped, colour pours in from the centre, warp-speed streaks build up
+near the end and GO fires a shockwave and confetti. Spamming space fills a hype meter for a bigger confetti blast.
+Players without the mod see the numbers as normal titles.
 
 The same jar works on the server and the client. Only admins need it in their client `mods` folder; players without
 it can still join. Labels use the small caps letters in the normal Minecraft font.
