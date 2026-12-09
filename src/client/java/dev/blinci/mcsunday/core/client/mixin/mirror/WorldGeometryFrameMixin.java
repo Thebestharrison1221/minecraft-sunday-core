@@ -12,11 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * The Mirror renderer draws terrain itself from a list of section origins. During the countdown each
- * section's offset goes into the origin's spare w slot (1/256 block steps, read by the patched shader),
- * or, if the shader patch did not apply, into y in whole blocks.
- */
+// offset goes in the origin's w slot (see ShaderIncludeResolverMixin), or whole blocks on y if that didn't patch
 @Pseudo
 @Mixin(targets = "dev.krl.mirror.client.render.world.WorldGeometryRenderer$Frame")
 public class WorldGeometryFrameMixin {
@@ -47,7 +43,7 @@ public class WorldGeometryFrameMixin {
          int[] store = (int[]) storeField.get(outerField.get(this));
          store[cir.getReturnValue() * 4 + 3] = Math.round(CountdownClient.sectionOffset(x, y, z) * 256.0F);
       } catch (ReflectiveOperationException | RuntimeException e) {
-         broken = true; // fall back to whole-block steps
+         broken = true;
          MinecraftSundayCore.LOGGER.warn("Countdown: smooth chunk motion unavailable with this Mirror version", e);
       }
    }

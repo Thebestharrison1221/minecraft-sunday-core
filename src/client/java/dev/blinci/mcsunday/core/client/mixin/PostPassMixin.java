@@ -21,7 +21,7 @@ public abstract class PostPassMixin implements CountdownClient.PassUniforms {
       return customUniforms;
    }
 
-   // vanilla creates post uniform buffers read-only; allow writes so the countdown effect can animate them
+   // post uniforms are created read-only, need COPY_DST to update them each frame
    @ModifyArg(method = "<init>", at = @At(value = "INVOKE",
       target = "Lcom/mojang/blaze3d/systems/GpuDevice;createBuffer(Ljava/util/function/Supplier;ILjava/nio/ByteBuffer;)Lcom/mojang/blaze3d/buffers/GpuBuffer;",
       ordinal = 0), index = 1)

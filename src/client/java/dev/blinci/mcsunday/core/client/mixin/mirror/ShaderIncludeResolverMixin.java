@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Lets Mirror's terrain shaders add the countdown's sub-block offset kept in each section origin's w. */
+// section origins are ints, so the fractional offset goes in .w (1/256 block)
 @Pseudo
 @Mixin(targets = "dev.krl.mirror.api.client.gpu.shader.GpuShaderIncludeResolver")
 public class ShaderIncludeResolverMixin {

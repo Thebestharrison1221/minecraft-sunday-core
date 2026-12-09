@@ -7,7 +7,7 @@ import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
-/** Sodium and Mirror replace vanilla chunk rendering, so the falling-world hooks depend on which is installed. */
+// sodium and mirror both replace chunk rendering, only load the hooks for whatever's installed
 public class CountdownMixinPlugin implements IMixinConfigPlugin {
    private static final boolean SODIUM = FabricLoader.getInstance().isModLoaded("sodium");
    private static final boolean MIRROR = FabricLoader.getInstance().isModLoaded("mirror");

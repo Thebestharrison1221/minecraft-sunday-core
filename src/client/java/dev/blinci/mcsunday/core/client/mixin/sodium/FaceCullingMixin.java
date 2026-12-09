@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Sodium skips faces by each section's real position; moved sections need all of them or they look hollow. */
+// face culling uses the real section position, moved sections end up see-through without this
 @Pseudo
 @Mixin(targets = "net.caffeinemc.mods.sodium.client.render.chunk.DefaultChunkRenderer")
 public class FaceCullingMixin {

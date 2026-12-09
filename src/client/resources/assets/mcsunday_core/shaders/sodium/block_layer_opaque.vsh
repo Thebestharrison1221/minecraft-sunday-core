@@ -1,8 +1,6 @@
 #version 330 core
 
-// Sodium's chunk vertex shader with one addition: during the countdown every chunk section drops away,
-// then they rise back into place, nearest first, the last ones landing on zero. The countdown arrives in
-// u_FadePeriodInv as a negative encoded value; otherwise this behaves exactly like Sodium's own shader.
+// copy of sodium's block_layer_opaque.vsh plus the countdown offset (see CountdownClient)
 
 #moj_import <sodium:globals.glsl>
 #moj_import <sodium:fog.glsl>
@@ -48,27 +46,26 @@ void main() {
     vec3 translation = u_RegionOffset + _get_draw_translation(_draw_id);
     vec3 position = _vert_position + translation;
 
-    // countdown: decode progress and drop-away, then work out where this section is
-    // (keep in step with CountdownClient's falling section)
+    // countdown state is packed into u_FadePeriodInv when negative
     bool falling = u_FadePeriodInv < 0.0;
     float shown = 1.0;
     if (falling) {
         float e = -u_FadePeriodInv - 1.0;
         float progress = floor(e / 1024.0) / 1023.0;
         float awayTime = mod(e, 1024.0) / 1023.0;
-        float h = 0.5; // fixed stagger: matches CountdownClient with Sodium alone, so entities stay in step
+        float h = 0.5;
         float radius = max(32.0, u_RenderFog.y);
-        float dist = length(translation.xz + 8.0); // camera-relative, so this is distance from the player
+        float dist = length(translation.xz + 8.0);
         float order = min(1.0, dist / radius) * 0.85 + h * 0.15;
         float lp = clamp((progress - 0.18 - order * 0.52) / 0.3, 0.0, 1.0);
         float y;
         if (lp <= 0.0) {
             float a = clamp(awayTime * 1.4 - h * 0.4, 0.0, 1.0);
-            y = a >= 1.0 ? -4096.0 : -80.0 * a * a; // eases into a drop, then is parked out of sight
+            y = a >= 1.0 ? -4096.0 : -80.0 * a * a;
             shown = 1.0 - a * a * (3.0 - 2.0 * a);
         } else {
             float u = 1.0 - lp;
-            y = -56.0 * u * u * u; // rises back out of the void and eases into place
+            y = -56.0 * u * u * u;
             float s = clamp(lp / 0.4, 0.0, 1.0);
             shown = s * s * (3.0 - 2.0 * s);
         }

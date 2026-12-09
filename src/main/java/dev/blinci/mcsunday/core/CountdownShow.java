@@ -29,13 +29,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
 
-/**
- * Countdown upgrade (off by default, config/mcsunday_core.properties). When on, the COUNTDOWN phase runs a real
- * timer: clients with this mod get an on-screen board and a screen shader, everyone else gets plain titles,
- * and the event goes LIVE automatically at zero.
- */
+// countdown upgrade, off by default (config/mcsunday_core.properties). goes LIVE by itself at zero
 public final class CountdownShow {
-   /** remaining: seconds left (total..1), 0 = go, -1 = cancelled */
+   // remaining: 0 = go, -1 = cancelled
    public record Payload(int remaining, int total) implements CustomPacketPayload {
       public static final Type<Payload> TYPE = new Type<>(Identifier.fromNamespaceAndPath(MinecraftSundayCore.ID, "countdown"));
       public static final StreamCodec<RegistryFriendlyByteBuf, Payload> CODEC =
@@ -68,7 +64,6 @@ public final class CountdownShow {
          ticksLeft = -1;
       });
       ServerTickEvents.END_SERVER_TICK.register(s -> tick());
-      // merges into the existing /mscore node
       CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
          Commands.literal("mscore").requires(src -> src.permissions().hasPermission(Permissions.COMMANDS_MODERATOR))
             .then(Commands.literal("config")
@@ -88,7 +83,6 @@ public final class CountdownShow {
          ticksLeft = seconds * 20;
          broadcast(total);
       } else if (ticksLeft >= 0) {
-         // left COUNTDOWN: zero reached, staff pressed Start early, or it was reset
          ticksLeft = -1;
          broadcast(after == Phase.LIVE ? 0 : -1);
       }
@@ -121,7 +115,7 @@ public final class CountdownShow {
          if (ServerPlayNetworking.canSend(player, Payload.TYPE)) {
             ServerPlayNetworking.send(player, payload);
          } else if (remaining >= 0) {
-            // players without the mod still see the numbers
+            // vanilla clients
             Component text = remaining == 0
                ? Component.literal("GO").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD)
                : Component.literal(String.valueOf(remaining)).withStyle(remaining <= 3 ? ChatFormatting.GOLD : ChatFormatting.WHITE, ChatFormatting.BOLD);
@@ -130,8 +124,6 @@ public final class CountdownShow {
          }
       }
    }
-
-   // ---- config ----
 
    private static void load() {
       if (!Files.exists(CONFIG)) {

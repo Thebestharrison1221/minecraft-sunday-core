@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 
-/** Carries the countdown into Sodium's chunk shader through the chunk fade-in slot (the only float it writes). */
+// only float write in there is the fade-in factor
 @Pseudo
 @Mixin(targets = "net.caffeinemc.mods.sodium.client.render.chunk.UniformBufferManager$GlobalUniforms")
 public class UniformBufferManagerMixin {

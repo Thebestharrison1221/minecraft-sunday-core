@@ -26,14 +26,11 @@ import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 
-/** Client half of the countdown upgrade: a big number on the HUD and the world shader. */
 public final class CountdownClient {
-   /** implemented on GameRenderer by GameRendererMixin */
    public interface PostEffectHost {
       void mcsunday$setPostEffect(Identifier id);
    }
 
-   /** implemented on PostPass by PostPassMixin */
    public interface PassUniforms {
       Map<String, GpuBuffer> mcsunday$uniforms();
    }
@@ -48,7 +45,7 @@ public final class CountdownClient {
    private static final int SHADOW = 0x55000000;
    private static final int LETTERBOX = 0xF2050608;
 
-   private static int remaining = -1; // seconds left; 0 = GO; -1 = idle
+   private static int remaining = -1; // 0 = GO, -1 = idle
    private static int total;
    private static long startNanos;
    private static long lastPacketNanos;
@@ -56,7 +53,7 @@ public final class CountdownClient {
    private static boolean reportedShader;
    private static final ByteBuffer DATA = ByteBuffer.allocateDirect(16).order(ByteOrder.nativeOrder());
 
-   // the number drifts a little against camera turns, then settles
+   // number sways a bit when you turn
    private static long lastFrameNanos;
    private static float swayX;
    private static float swayV;
@@ -117,7 +114,6 @@ public final class CountdownClient {
       }
    }
 
-   /** called at the start of every frame: feeds progress and time into the shader */
    public static void beforeFrame() {
       Minecraft mc = Minecraft.getInstance();
       updateFall(mc);
@@ -143,8 +139,6 @@ public final class CountdownClient {
          }
       }
    }
-
-   // ---- HUD ----
 
    private static void drawHud(GuiGraphicsExtractor g, DeltaTracker delta) {
       if (!active()) {
@@ -173,7 +167,7 @@ public final class CountdownClient {
       float out = go ? smooth(Mth.clamp((t - 0.7F) / 0.8F, 0.0F, 1.0F)) : 0.0F;
       float alpha = in * (1.0F - out);
 
-      // cinematic bars ease in for the countdown and ease away after GO
+      // letterbox
       float bars = in * (go ? 1.0F - smooth(Mth.clamp((t - 0.15F) / 0.9F, 0.0F, 1.0F)) : 1.0F);
       int barH = Math.round(g.guiHeight() * 0.08F * bars);
       if (barH > 0) {
@@ -185,7 +179,7 @@ public final class CountdownClient {
       float cy = g.guiHeight() * 0.28F;
       float scale = 6.0F;
 
-      // numbers crossfade: the old one shrinks away as the new one settles in
+      // crossfade from the previous number
       float swap = smooth(Math.min(1.0F, t / 0.35F));
       if (swap < 1.0F && (go || remaining < total)) {
          int prev = go ? 1 : remaining + 1;
@@ -194,7 +188,6 @@ public final class CountdownClient {
       String big = go ? "GO" : String.valueOf(remaining);
       number(g, font, big, cx, cy, scale * (1.06F - 0.06F * swap), go ? MINT : colorFor(remaining), alpha * swap);
 
-      // letter-spaced label above the number
       tracked(g, font, go ? "live" : "starting in", cx, cy - 4.0F * scale - 14.0F, alpha);
    }
 
@@ -210,7 +203,7 @@ public final class CountdownClient {
       g.pose().pushMatrix();
       g.pose().translate(cx, cy);
       g.pose().scale(scale, scale);
-      // soft, tight shadow (a fraction of a font pixel) so the number reads on bright sky
+      // sub-pixel shadow, a full pixel looks doubled at this scale
       g.pose().pushMatrix();
       g.pose().translate(0.25F, 0.3F);
       g.text(font, s, -w / 2, -4, fade(SHADOW, alpha), false);
@@ -234,16 +227,18 @@ public final class CountdownClient {
       }
    }
 
-   // ---- world falling away and back into place ----
-   // Keep the maths here in step with assets/mcsunday_core/shaders/sodium/block_layer_opaque.vsh.
-
-   // per-frame values read for every chunk section
+   // world drop / rise. keep in sync with shaders/sodium/block_layer_opaque.vsh
    private static boolean falling;
    private static float fallProgress;
    private static float fallAway;
    private static double fallX;
    private static double fallZ;
    private static float fallRadius;
+   private static long lastFallNanos;
+   public static volatile boolean mirrorShaderPatched;
+
+   // sodium's shader has no absolute chunk coords so it can't do the per-column hash, use a fixed value there
+   private static final boolean SODIUM_SHADER = FabricLoader.getInstance().isModLoaded("sodium") && !FabricLoader.getInstance().isModLoaded("mirror");
 
    private static void updateFall(Minecraft mc) {
       falling = remaining > 0 && mc.player != null;
@@ -252,7 +247,6 @@ public final class CountdownClient {
       }
       lastFallNanos = System.nanoTime();
       fallProgress = progress();
-      // everything drops away over the first 15% of the countdown (1.5s at most)
       fallAway = Math.min(1.0F, since(startNanos) / Math.min(1.5F, total * 0.15F));
       fallX = mc.player.getX();
       fallZ = mc.player.getZ();
@@ -263,14 +257,11 @@ public final class CountdownClient {
       return falling;
    }
 
-   private static long lastFallNanos;
-
-   /** renderers that cache section lists should rebuild them while sections move, and just after */
    public static boolean rebuildTerrain() {
       return falling || lastFallNanos != 0L && since(lastFallNanos) < 0.5F;
    }
 
-   /** how far back into place a section is: 0 still gone, 1 landed; nearest first, the last on zero */
+   // 0 = still gone, 1 = back in place. nearest first, furthest lands on zero
    private static float landing(int x, int z, float h) {
       double dx = x + 8 - fallX;
       double dz = z + 8 - fallZ;
@@ -278,7 +269,6 @@ public final class CountdownClient {
       return Mth.clamp((fallProgress - 0.18F - order * 0.52F) / 0.3F, 0.0F, 1.0F);
    }
 
-   /** how far a section has dropped away at the start, staggered a little per section */
    private static float away(float h) {
       return Mth.clamp(fallAway * 1.4F - h * 0.4F, 0.0F, 1.0F);
    }
@@ -287,33 +277,24 @@ public final class CountdownClient {
       return m.translate(0.0F, sectionOffset(x, y, z), 0.0F);
    }
 
-   /** set once Mirror's terrain shaders have been patched to read the sub-block offset */
-   public static volatile boolean mirrorShaderPatched;
-
-   // Sodium's chunk shader cannot see absolute chunk coordinates, so with Sodium alone everything uses one
-   // fixed stagger value; that keeps entities in step with the chunks it draws.
-   private static final boolean SODIUM_SHADER = FabricLoader.getInstance().isModLoaded("sodium") && !FabricLoader.getInstance().isModLoaded("mirror");
-
    private static float columnHash(int x, int z) {
-      return SODIUM_SHADER ? 0.5F : hash(x, 0, z); // per column, so the ground moves as solid pillars
+      return SODIUM_SHADER ? 0.5F : hash(x, 0, z);
    }
 
-   /** vertical offset for something at a world position (entities, block entities): that of its chunk section */
    public static float offsetAt(double x, double y, double z) {
       return sectionOffset(Mth.floor(x) & ~15, Mth.floor(y) & ~15, Mth.floor(z) & ~15);
    }
 
-   /** vertical offset of a section in blocks */
    public static float sectionOffset(int x, int y, int z) {
       float h = columnHash(x, z);
       float lp = landing(x, z, h);
       if (lp <= 0.0F) {
          float a = away(h);
-         // eases into a drop, then is parked far out of sight so the world is a clean void
+         // park it way below once it's dropped, mirror can't fade sections out
          return a >= 1.0F ? -4096.0F : -80.0F * a * a;
       }
       float u = 1.0F - lp;
-      return -56.0F * u * u * u; // rises back out of the void and eases into place (tops lit, not the dark undersides)
+      return -56.0F * u * u * u; // rise from below, from above you just see the unlit undersides
    }
 
    public static float sectionVisibility(float visibility, int x, int y, int z) {
@@ -323,7 +304,7 @@ public final class CountdownClient {
       return visibility * shown;
    }
 
-   /** with Sodium, its chunk fade-in slot carries progress and drop-away to the chunk shader; negative marks it as ours */
+   // sneaks progress + drop time into sodium's fade-in uniform, negative so the shader knows it's ours
    public static float sodiumFadeSlot(float fadeInFactor) {
       if (!falling) {
          return fadeInFactor;
@@ -341,13 +322,11 @@ public final class CountdownClient {
       return (h & 0xFFFF) / 65535.0F;
    }
 
-   // ---- timing ----
-
    private static float progress() {
       if (remaining <= 0) {
          return 1.0F;
       }
-      // client clock, so a late packet or a server hitch never makes the animation stall and jump
+      // local clock, server packets only come once a second
       return Mth.clamp(since(startNanos) / total, 0.0F, 1.0F);
    }
 
