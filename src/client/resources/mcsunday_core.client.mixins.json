@@ -3,6 +3,6 @@
   "package": "dev.blinci.mcsunday.core.client.mixin",
   "plugin": "dev.blinci.mcsunday.core.client.mixin.CountdownMixinPlugin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["ChunkSectionInfoMixin", "GameRendererMixin", "PostChainAccessor", "PostPassMixin", "SystemChatMixin", "sodium.ShaderChunkRendererMixin", "sodium.UniformBufferManagerMixin", "mirror.WorldGeometryFrameMixin", "mirror.ShaderIncludeResolverMixin", "sodium.FaceCullingMixin"],
+  "client": ["BlockEntityRenderDispatcherMixin", "ChunkSectionInfoMixin", "EntityRendererMixin", "GameRendererMixin", "PostChainAccessor", "PostPassMixin", "SystemChatMixin", "sodium.ShaderChunkRendererMixin", "sodium.UniformBufferManagerMixin", "mirror.WorldGeometryFrameMixin", "mirror.ShaderIncludeResolverMixin", "mirror.SodiumTerrainCaptureMixin", "sodium.FaceCullingMixin"],
   "injectors": { "defaultRequire": 1 }
 }

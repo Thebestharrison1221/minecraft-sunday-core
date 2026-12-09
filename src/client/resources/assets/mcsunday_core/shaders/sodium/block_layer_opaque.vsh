@@ -1,7 +1,7 @@
 #version 330 core
 
 // Sodium's chunk vertex shader with one addition: during the countdown every chunk section drops away,
-// then they fall back into place, nearest first, the last ones landing on zero. The countdown arrives in
+// then they rise back into place, nearest first, the last ones landing on zero. The countdown arrives in
 // u_FadePeriodInv as a negative encoded value; otherwise this behaves exactly like Sodium's own shader.
 
 #moj_import <sodium:globals.glsl>
@@ -41,10 +41,6 @@ vec3 _get_draw_translation(uint pos) {
     return _get_relative_chunk_coord(pos) * vec3(16.0);
 }
 
-float _fall_hash(float n) {
-    return fract(sin(n * 12.9898) * 43758.5453);
-}
-
 void main() {
     _vert_init();
 
@@ -60,7 +56,7 @@ void main() {
         float e = -u_FadePeriodInv - 1.0;
         float progress = floor(e / 1024.0) / 1023.0;
         float awayTime = mod(e, 1024.0) / 1023.0;
-        float h = _fall_hash(float(u_RegionID * 256u + _draw_id));
+        float h = 0.5; // fixed stagger: matches CountdownClient with Sodium alone, so entities stay in step
         float radius = max(32.0, u_RenderFog.y);
         float dist = length(translation.xz + 8.0); // camera-relative, so this is distance from the player
         float order = min(1.0, dist / radius) * 0.85 + h * 0.15;
@@ -72,7 +68,7 @@ void main() {
             shown = 1.0 - a * a * (3.0 - 2.0 * a);
         } else {
             float u = 1.0 - lp;
-            y = 90.0 * u * u * u; // comes down from high above and eases gently into place
+            y = -56.0 * u * u * u; // rises back out of the void and eases into place
             float s = clamp(lp / 0.4, 0.0, 1.0);
             shown = s * s * (3.0 - 2.0 * s);
         }

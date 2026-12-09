@@ -10,6 +10,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.DeltaTracker;
@@ -249,6 +250,7 @@ public final class CountdownClient {
       if (!falling) {
          return;
       }
+      lastFallNanos = System.nanoTime();
       fallProgress = progress();
       // everything drops away over the first 15% of the countdown (1.5s at most)
       fallAway = Math.min(1.0F, since(startNanos) / Math.min(1.5F, total * 0.15F));
@@ -259,6 +261,13 @@ public final class CountdownClient {
 
    public static boolean isFalling() {
       return falling;
+   }
+
+   private static long lastFallNanos;
+
+   /** renderers that cache section lists should rebuild them while sections move, and just after */
+   public static boolean rebuildTerrain() {
+      return falling || lastFallNanos != 0L && since(lastFallNanos) < 0.5F;
    }
 
    /** how far back into place a section is: 0 still gone, 1 landed; nearest first, the last on zero */
@@ -281,9 +290,22 @@ public final class CountdownClient {
    /** set once Mirror's terrain shaders have been patched to read the sub-block offset */
    public static volatile boolean mirrorShaderPatched;
 
+   // Sodium's chunk shader cannot see absolute chunk coordinates, so with Sodium alone everything uses one
+   // fixed stagger value; that keeps entities in step with the chunks it draws.
+   private static final boolean SODIUM_SHADER = FabricLoader.getInstance().isModLoaded("sodium") && !FabricLoader.getInstance().isModLoaded("mirror");
+
+   private static float columnHash(int x, int z) {
+      return SODIUM_SHADER ? 0.5F : hash(x, 0, z); // per column, so the ground moves as solid pillars
+   }
+
+   /** vertical offset for something at a world position (entities, block entities): that of its chunk section */
+   public static float offsetAt(double x, double y, double z) {
+      return sectionOffset(Mth.floor(x) & ~15, Mth.floor(y) & ~15, Mth.floor(z) & ~15);
+   }
+
    /** vertical offset of a section in blocks */
    public static float sectionOffset(int x, int y, int z) {
-      float h = hash(x, y, z);
+      float h = columnHash(x, z);
       float lp = landing(x, z, h);
       if (lp <= 0.0F) {
          float a = away(h);
@@ -291,11 +313,11 @@ public final class CountdownClient {
          return a >= 1.0F ? -4096.0F : -80.0F * a * a;
       }
       float u = 1.0F - lp;
-      return 90.0F * u * u * u; // comes down from high above and eases gently into place
+      return -56.0F * u * u * u; // rises back out of the void and eases into place (tops lit, not the dark undersides)
    }
 
    public static float sectionVisibility(float visibility, int x, int y, int z) {
-      float h = hash(x, y, z);
+      float h = columnHash(x, z);
       float lp = landing(x, z, h);
       float shown = lp <= 0.0F ? 1.0F - smooth(away(h)) : smooth(Math.min(1.0F, lp / 0.4F));
       return visibility * shown;
@@ -325,8 +347,8 @@ public final class CountdownClient {
       if (remaining <= 0) {
          return 1.0F;
       }
-      float exact = remaining - Math.min(1.0F, since(lastPacketNanos));
-      return Mth.clamp(1.0F - exact / total, 0.0F, 1.0F);
+      // client clock, so a late packet or a server hitch never makes the animation stall and jump
+      return Mth.clamp(since(startNanos) / total, 0.0F, 1.0F);
    }
 
    private static float goAmount() {
