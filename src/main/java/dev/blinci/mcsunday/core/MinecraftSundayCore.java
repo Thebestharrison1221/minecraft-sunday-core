@@ -32,6 +32,7 @@ public final class MinecraftSundayCore implements ModInitializer {
       ServerLifecycleEvents.SERVER_STARTED.register(DuoRuntime::onStarted);
       ServerLifecycleEvents.SERVER_STARTED.register(GulagRuntime::onStarted);
       ServerLifecycleEvents.SERVER_STARTED.register(DirectorRuntime::onStarted);
+      ServerLifecycleEvents.SERVER_STARTED.register(ResetRelease::onStarted);
       CoreApi.onTransition(DirectorRuntime::onTransition);
       ServerTickEvents.END_SERVER_TICK.register((ServerTickEvents.EndTick)(server) -> {
          CoreRuntime.onServerTick();
@@ -44,6 +45,7 @@ public final class MinecraftSundayCore implements ModInitializer {
          GulagRuntime.onStopped();
          DirectorRuntime.onStopped();
          DuoRuntime.onStopped();
+         ResetRelease.onStopped();
          CoreRuntime.onServerStopped();
       });
       ServerPlayerEvents.JOIN.register(CoreRuntime::onJoin);

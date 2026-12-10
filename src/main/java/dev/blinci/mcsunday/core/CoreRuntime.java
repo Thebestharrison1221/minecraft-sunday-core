@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 import net.minecraft.server.MinecraftServer;
@@ -101,6 +102,10 @@ public final class CoreRuntime {
       if ((action == EventEngine.Action.FINISH || action == EventEngine.Action.RESET) && GulagRuntime.hasPendingMatches()) {
          throw new IllegalStateException("Resolve active Gulag matches with /msgulag void before FINISH/RESET");
       } else {
+         List<UUID> eliminated = action != EventEngine.Action.RESET ? List.of() : roster.records().values().stream()
+            .filter((r) -> r.participation() == Participation.ELIMINATED && r.runId().equals(before.runId()))
+            .map(PlayerRecord::uuid)
+            .toList();
          EventEngine.Transition tx = engine.apply(action);
          PlayerLedger changed = action != EventEngine.Action.PREPARE && action != EventEngine.Action.RESET ? roster : roster.forRun(tx.after().runId());
 
@@ -113,6 +118,7 @@ public final class CoreRuntime {
 
          roster = changed;
          MinecraftSundayCore.LOGGER.info("Core {} -> {} ({})", new Object[]{before.phase(), tx.after().phase(), action});
+         ResetRelease.afterReset(eliminated);
 
          for(Consumer<EventEngine.Transition> listener : List.copyOf(LISTENERS)) {
             try {
@@ -135,6 +141,7 @@ public final class CoreRuntime {
          }
 
          enforceEliminatedSpectator(player);
+         ResetRelease.onJoin(player);
       }
    }
 
