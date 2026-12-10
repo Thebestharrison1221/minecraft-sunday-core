@@ -44,3 +44,27 @@ loom {
 		}
 	}
 }
+
+// game tests live in src/gametest and run with `gradlew runGameTest` (also part of `check`/`build`)
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "mcsunday_core_gametest"
+		eula = true
+		enableGameTests = true
+		enableClientGameTests = false
+	}
+}
+
+// start every game test run from a fresh world so saved event state never leaks between runs
+def gameTestWorld = layout.buildDirectory.dir("run/gameTest/world")
+tasks.named("runGameTest") {
+	doFirst { gameTestWorld.get().asFile.deleteDir() }
+}
+
+// `gradlew runGameTest -Pstress` also runs the 50 and 200 player stress tests
+tasks.named("runGameTest") {
+	if (project.hasProperty("stress")) {
+		jvmArgs "-Dmcsunday.stress=true"
+	}
+}

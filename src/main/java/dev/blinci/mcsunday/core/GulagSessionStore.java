@@ -126,6 +126,15 @@ public final class GulagSessionStore {
    }
 
    public void save(GulagSession session) throws IOException {
+      long start = System.nanoTime();
+      try {
+         write(session);
+      } finally {
+         Perf.add("save gulag journal", start);
+      }
+   }
+
+   private void write(GulagSession session) throws IOException {
       Files.createDirectories(this.path.getParent());
       Properties p = new Properties();
       p.setProperty("schema", "1");
