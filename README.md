@@ -65,7 +65,7 @@ listens on 127.0.0.1. A `Failed to fetch user properties ... 401` error in the c
 
 Press **Right Shift** in game (rebind under Controls > Multiplayer) to open a translucent admin panel with
 tabs for Event, Players, Duos, Gulag and Director. Every button runs the matching `/mscore`, `/msduo`, `/msgulag`
-or `/msdirector` command, so you still need op (moderator) on the server.
+or `/msdirector` command, so you still need the op level for it on the server (see Staff permissions).
 
 - Hover any button to see what it does and the exact command it runs. Greyed-out buttons say why they are off
   (for example "Pick a player above first").
@@ -74,6 +74,20 @@ or `/msdirector` command, so you still need op (moderator) on the server.
   **Ctrl+Backspace** clears.
 - Red buttons need a second click within 3 seconds.
 - The strip at the bottom shows the server's replies, with errors in red.
+
+## Staff permissions
+
+Staff commands are split by what they can do. Levels are the vanilla op levels (`ops.json`, `/op` gives
+`op-permission-level`, 4 by default).
+
+| Op level | Can run |
+|---|---|
+| any player | `/msduo status`, `invite`, `accept`, `decline` |
+| 1 (moderator) | Looking only: `/mscore status`, `diagnostics`, `integrations`, `players summary/get`, `recovery check/latest/privacy`, `config`; `/msgulag status`, `inspect`, `exits list`, `arena info`; `/msdirector status/list`; `/msduo overview` |
+| 2 (gamemaster) | Running the event: prepare, countdown, start, pause, resume, finish, enroll, revive, release, snapshots, countdown settings, every Gulag fight and arena command, director cues, duo lock/unlock/autolock/unpair |
+| 3 (admin) | Things that can't be undone: `/mscore reset confirm`, `/mscore recovery reload confirm`, `/msgulag close` |
+
+Command blocks and functions run at level 2 (`function-permission-level`), so they can run the event but not reset it.
 
 ## After a restart or crash
 

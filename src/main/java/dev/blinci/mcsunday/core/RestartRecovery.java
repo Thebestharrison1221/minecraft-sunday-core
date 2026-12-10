@@ -18,10 +18,10 @@ final class RestartRecovery {
 
    static void register() {
       CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
-         Commands.literal("mscore").requires(src -> src.permissions().hasPermission(Permissions.COMMANDS_MODERATOR))
+         Commands.literal("mscore").requires(StaffLevels.VIEW)
             .then(Commands.literal("recovery")
                .then(Commands.literal("check").executes(c -> reply(c, check(), true)))
-               .then(Commands.literal("reload")
+               .then(Commands.literal("reload").requires(StaffLevels.ADMIN)
                   .then(Commands.literal("confirm").executes(RestartRecovery::reload))))));
       ServerPlayerEvents.JOIN.register(RestartRecovery::onJoin);
    }
