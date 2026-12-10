@@ -69,7 +69,7 @@ final class BugReport {
       } catch (RuntimeException e) {
          b.append("roster unavailable: ").append(e.getMessage()).append('\n');
       }
-      b.append('\n');
+      b.append(Perf.summary(server)).append("\n\n");
 
       Runtime rt = Runtime.getRuntime();
       b.append("== server\n");

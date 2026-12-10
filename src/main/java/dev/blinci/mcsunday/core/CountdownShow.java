@@ -62,7 +62,7 @@ public final class CountdownShow {
          server = null;
          ticksLeft = -1;
       });
-      ServerTickEvents.END_SERVER_TICK.register(s -> tick());
+      ServerTickEvents.END_SERVER_TICK.register(s -> Perf.time("tick countdown", CountdownShow::tick));
       CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
          Commands.literal("mscore").requires(StaffLevels.VIEW)
             .then(Commands.literal("config")

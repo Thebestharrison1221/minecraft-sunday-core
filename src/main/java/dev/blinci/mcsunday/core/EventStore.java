@@ -111,6 +111,15 @@ public final class EventStore {
    }
 
    public void save(CoreData data) throws IOException {
+      long start = System.nanoTime();
+      try {
+         write(data);
+      } finally {
+         Perf.add("save core state", start);
+      }
+   }
+
+   private void write(CoreData data) throws IOException {
       Files.createDirectories(this.file.getParent());
       Properties p = new Properties();
       EventState s = data.state();

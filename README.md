@@ -115,6 +115,15 @@ Java, memory and online players (with ping), every loaded mod and its version, a
 `logs/latest.log`. Nothing is sent anywhere: download the file from the panel and attach it to the issue. The log part
 can contain player IPs and chat, so look it over before posting it publicly.
 
+## Performance
+
+`/mscore perf` (op level 1) shows the server's average and worst tick time next to how long each of this mod's hooks
+took since start-up: the core, Gulag, duo, director and countdown tick handlers, the damage and death handlers,
+joins and leaves, and the core state and Gulag journal saves (calls, average, worst, total). `/mscore perf reset`
+(level 2) starts the counts again, for example right before an event. A tick has 50 ms; if the mod's own numbers are
+small and the tick time is still high, the cost is somewhere else (use spark or the vanilla `/debug start` profiler
+for that). The same numbers go into `/mscore report`.
+
 ## After a restart or crash
 
 Event state is saved as it changes (the live timer every 5 seconds), so a restart picks up where it left off:
