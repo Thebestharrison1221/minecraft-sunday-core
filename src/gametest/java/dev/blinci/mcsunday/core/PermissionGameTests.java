@@ -27,6 +27,8 @@ public class PermissionGameTests {
       {"1", "mscore recovery latest Someone"},
       {"1", "mscore recovery privacy"},
       {"1", "mscore recovery check"},
+      {"1", "mscore report"},
+      {"1", "mscore report the gulag broke"},
       {"1", "mscore config"},
       {"1", "msgulag status"},
       {"1", "msgulag inspect Someone"},

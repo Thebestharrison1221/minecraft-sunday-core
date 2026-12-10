@@ -245,6 +245,7 @@ public final class AdminPanelScreen extends Screen {
       button(g, "Integrations", "mscore integrations", false, null, "Show which optional mods are connected.");
       button(g, "Diagnostics", "mscore diagnostics", false, null, "Run the built-in health checks.");
       button(g, "Privacy note", "mscore recovery privacy", false, null, "What player snapshots store.");
+      button(g, "Save bug report", "mscore report", false, null, "Write state, mods, timings and the end of the server log to a file in the world folder. Add a note with /mscore report <what happened>.");
       newline(12);
       label(g, "after a restart or crash");
       button(g, "Recovery check", "mscore recovery check", false, null, "Check that the event, Gulag, director and duo files all loaded.");

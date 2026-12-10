@@ -28,6 +28,7 @@ public final class MinecraftSundayCore implements ModInitializer {
       CountdownShow.register();
       RestartRecovery.register();
       EmergencyPause.register();
+      BugReport.register();
       BiomeModifications.create(Identifier.parse("mcsunday_core:no_end_endermen")).add(ModificationPhase.REMOVALS, BiomeSelectors.foundInTheEnd(), (context) -> context.getMobSpawnSettings().removeSpawnsOfEntityType(EntityTypes.ENDERMAN));
       ServerEntityEvents.ALLOW_LOAD.register((ServerEntityEvents.AllowLoad)(entity, level, reason, fromDisk) -> GulagRuntime.allowEntityLoad(entity, level, fromDisk));
       ServerLifecycleEvents.SERVER_STARTED.register(CoreRuntime::onServerStarted);
