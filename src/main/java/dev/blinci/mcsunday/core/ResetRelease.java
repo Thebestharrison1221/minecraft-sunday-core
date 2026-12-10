@@ -62,6 +62,10 @@ final class ResetRelease {
       save();
    }
 
+   static int pendingCount() {
+      return pending.size();
+   }
+
    static void onJoin(ServerPlayer player) {
       if (pending.remove(player.getUUID())) {
          release(player);

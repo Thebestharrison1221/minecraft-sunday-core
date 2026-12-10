@@ -75,6 +75,21 @@ or `/msdirector` command, so you still need op (moderator) on the server.
 - Red buttons need a second click within 3 seconds.
 - The strip at the bottom shows the server's replies, with errors in red.
 
+## After a restart or crash
+
+Event state is saved as it changes (the live timer every 5 seconds), so a restart picks up where it left off:
+
+- A **LIVE** run comes back **PAUSED**. Staff see a notice when they join; players are told the event is paused.
+  Run `/mscore resume` once everyone is back. Gulag duels keep their score; `/msgulag resume <match>` puts both
+  fighters back on their spawns, and anyone still offline 20 seconds after the resume forfeits.
+- A **countdown** cut off by the restart stays in COUNTDOWN. Run `/mscore countdown` again or `/mscore start`.
+- `/mscore recovery check` shows whether the event, Gulag, director and duo files all loaded.
+- If one failed to load (for example a damaged file), fix or restore it, then run `/mscore recovery reload confirm`
+  to read everything again without another restart. It refuses while LIVE; pause first.
+
+Resetting an event (`/mscore reset confirm`) puts everyone who was eliminated in that run back in survival at world
+spawn, including players who are offline at the time (on their next join).
+
 ## Countdown upgrade
 
 Off by default. Turn it on from the panel (Event tab > Countdown upgrade) or with `/mscore config countdownUpgrade on`;

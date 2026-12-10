@@ -90,6 +90,10 @@ public final class DirectorRuntime {
       }
    }
 
+   static String health() {
+      return timeline == null ? "DISABLED (schedule unreadable or a save failed)" : "ok, " + timeline.cues().size() + " cues";
+   }
+
    static DirectorTimeline snapshot() {
       if (timeline == null) {
          throw new IllegalStateException("Director disabled; inspect server logs");

@@ -45,6 +45,10 @@ final class DuoRuntime {
 
    }
 
+   static String health() {
+      return store == null ? "not started" : "ok";
+   }
+
    static boolean cancelFriendlyFire(UUID attacker, UUID victim) {
       try {
          EventState state = CoreApi.state();

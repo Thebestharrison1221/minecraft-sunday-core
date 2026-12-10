@@ -139,6 +139,16 @@ final class GulagRuntime {
       }
    }
 
+   static String health() {
+      if (store == null) {
+         return "not started";
+      } else if (loadFailed) {
+         return "JOURNAL UNREADABLE (gulag-session.properties)";
+      } else {
+         return exitPoolLoadFailed ? "ok, but the safe exit pool is unreadable" : "ok";
+      }
+   }
+
    static boolean hasPendingMatches() {
       try {
          Phase phase = CoreApi.state().phase();

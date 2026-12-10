@@ -20,6 +20,7 @@ public final class CoreRuntime {
    private static EventStore store;
    private static PlayerLedger roster;
    private static long flushCounter;
+   private static String startupNotice;
 
    private CoreRuntime() {
    }
@@ -35,6 +36,10 @@ public final class CoreRuntime {
    static EventState requireState() {
       requireReady();
       return engine.snapshot();
+   }
+
+   static String startupNotice() {
+      return startupNotice;
    }
 
    static PlayerLedger requirePlayers() {
@@ -58,7 +63,11 @@ public final class CoreRuntime {
          roster = loaded.ledger();
          if (engine.snapshot().phase() == Phase.LIVE) {
             perform(EventEngine.Action.RECOVER);
+            startupNotice = "The server restarted during a LIVE run, so it is PAUSED. Run /mscore resume once players are back.";
             MinecraftSundayCore.LOGGER.warn("Recovered LIVE run in PAUSED mode. Staff must /mscore resume.");
+         } else if (engine.snapshot().phase() == Phase.COUNTDOWN) {
+            startupNotice = "The server restarted during the countdown. Run /mscore countdown to count down again, or /mscore start.";
+            MinecraftSundayCore.LOGGER.warn("Countdown was interrupted by the restart; staff must run it again or start");
          }
 
          MinecraftSundayCore.LOGGER.info("Minecraft Sunday Core ready: {} ({} known players)", engine.snapshot().phase(), roster.records().size());
@@ -94,19 +103,23 @@ public final class CoreRuntime {
       store = null;
       roster = null;
       flushCounter = 0L;
+      startupNotice = null;
    }
 
    static EventEngine.Transition perform(EventEngine.Action action) throws IOException {
       requireReady();
       EventState before = engine.snapshot();
       if ((action == EventEngine.Action.FINISH || action == EventEngine.Action.RESET) && GulagRuntime.hasPendingMatches()) {
-         throw new IllegalStateException("Resolve active Gulag matches with /msgulag void before FINISH/RESET");
+         throw new IllegalStateException("Gulag matches are still open (/msgulag status, then /msgulag void), or the Gulag journal could not be read (/mscore recovery check)");
       } else {
          List<UUID> eliminated = action != EventEngine.Action.RESET ? List.of() : roster.records().values().stream()
             .filter((r) -> r.participation() == Participation.ELIMINATED && r.runId().equals(before.runId()))
             .map(PlayerRecord::uuid)
             .toList();
          EventEngine.Transition tx = engine.apply(action);
+         if (action != EventEngine.Action.RECOVER) {
+            startupNotice = null;
+         }
          PlayerLedger changed = action != EventEngine.Action.PREPARE && action != EventEngine.Action.RESET ? roster : roster.forRun(tx.after().runId());
 
          try {
