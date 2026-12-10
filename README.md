@@ -18,6 +18,17 @@ Source was recovered by decompiling the released 0.4.2 jar.
 
 The jar is written to `build/libs/minecraft-sunday-core-<version>.jar`.
 
+## Tests
+
+```powershell
+.\gradlew runGameTest
+```
+
+Starts a headless test server with fake players that join, die, disconnect and reconnect through the normal
+server code, and runs the game tests in `src/gametest`. `build` runs them too, so they also run on every pull request.
+Each run starts from a fresh world in `build/run/gameTest`. One test waits out the 20 second Gulag reconnect grace
+in real time, so a run takes about a minute.
+
 ## Releases and contributing
 
 Releases are published by hand from the Actions tab (**release** > **Run workflow**, choose patch, minor or major).

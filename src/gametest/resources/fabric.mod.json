@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "mcsunday_core_gametest",
+  "version": "1.0.0",
+  "name": "Minecraft Sunday Core game tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "dev.blinci.mcsunday.core.DisconnectGameTests",
+      "dev.blinci.mcsunday.core.ResetGameTests"
+    ]
+  },
+  "depends": {
+    "mcsunday_core": "*"
+  }
+}
