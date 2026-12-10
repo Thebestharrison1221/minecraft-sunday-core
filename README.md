@@ -51,6 +51,16 @@ To match production more closely, copy the other mods from the production `mods/
 (not `fabric-api` or `minecraft-sunday-core`: Gradle provides those). The mod checks for optional ones such as
 stitch, foundry, mirror, kinetic, hyperspace, chatterbox and `mcsunday_recorder` (`/mscore integrations`).
 
+Last checked against the production mod set (Dec 2026): amp 1.0.5, chatterbox 0.5.5, cloth-config 26.2.155,
+fallingtree, ForgeConfigAPIPort 26.2.1, foundry 0.10.9, hyperspace 2.0.19, jamlib, kinetic 0.7.4, lithium 0.25.3,
+mirror 0.58.21, nexus 1.7.1, PlayerAnimationLib 1.2.9, rightclickharvest, simple-voice-chat 2.6.24, sodium 0.9.2,
+stitch 2.2.4, TACZ 0.8.1, toolbox 0.15.2, ui 0.0.25, vox 1.4.0 and minecraft-sunday-recorder 0.2.1. The server
+starts clean and a full prepare, countdown, start, pause, resume, finish and reset runs without errors. The client
+hooks for sodium and mirror were checked against those jars. When you update sodium or mirror, check that
+`DefaultChunkRenderer.getVisibleFaces`, `ShaderChunkRenderer.createShader`, `UniformBufferManager$GlobalUniforms.write`,
+`GpuShaderIncludeResolver.expand`, `SodiumTerrainCapture.capture` and `WorldGeometryRenderer$Frame.addSection`
+still exist, or the countdown effect won't hook into chunk rendering.
+
 ## Dev client
 
 ```powershell
