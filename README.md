@@ -29,6 +29,14 @@ server code, and runs the game tests in `src/gametest`. `build` runs them too, s
 Each run starts from a fresh world in `build/run/gameTest`. One test waits out the 20 second Gulag reconnect grace
 in real time, so a run takes about a minute.
 
+```powershell
+.\gradlew runGameTest -Pstress
+```
+
+Also runs a whole event with 50 and then 200 fake players (join, enrol, live, half die and go to the Gulag gallery,
+everyone reconnects at once, finish, reset) and writes the timings to the log (search for `STRESS`). It fails if
+the roster ends up wrong or the mod's own per-tick cost goes over 2 ms. Takes about two minutes.
+
 ## Releases and contributing
 
 Releases are published by hand from the Actions tab (**release** > **Run workflow**, choose patch, minor or major).
@@ -123,6 +131,31 @@ joins and leaves, and the core state and Gulag journal saves (calls, average, wo
 (level 2) starts the counts again, for example right before an event. A tick has 50 ms; if the mod's own numbers are
 small and the tick time is still high, the cost is somewhere else (use spark or the vanilla `/debug start` profiler
 for that). The same numbers go into `/mscore report`.
+
+## Getting ready for a 200 player event
+
+Measured with `-Pstress` on a desktop (Dec 2026), 200 players:
+
+| | |
+|---|---|
+| mod cost per tick, everyone alive / half in the Gulag gallery | 0.13 / 0.24 ms (a tick has 50 ms) |
+| join, leave | 0.2 ms, 0.05 ms (the save happens once at the end of the tick) |
+| death (eliminates and saves straight away) | about 5 ms each |
+| enrol (saves straight away) | about 4 ms each, so enrolling 200 at once is about a second; do it while PREPARED |
+| finish + reset with 200 online | about 70 ms |
+
+So the mod itself isn't what will limit a 200 player event: vanilla chunk loading, entities and the other mods
+will. Before the event, on the live server:
+
+- `server.properties` has `max-players=20`. Raise it above the expected players plus staff.
+- `view-distance=10` and `simulation-distance=10` are the defaults. For 200 players something like 8 and 6 cuts the
+  chunk work a lot; try it in a rehearsal.
+- Stitch logs a big warning when it runs its scripts without GraalVM's JIT (about 50-125x slower). Check the live
+  server's start-up log for it; if it's there, run the server on GraalVM for Java 26 or keep Stitch scripts light.
+- Give the server enough memory for 200 players and their chunks, and watch it during a rehearsal.
+- Rehearse with as many real players as you can get, run `/mscore perf reset` at the start and `/mscore perf`
+  during it. If tick time is high but the mod's numbers are small, profile the server with spark or `/debug start`.
+- If something goes wrong: `/mscore emergency`, then `/mscore report <what happened>`.
 
 ## After a restart or crash
 
