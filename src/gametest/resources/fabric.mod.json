@@ -9,7 +9,8 @@
       "dev.blinci.mcsunday.core.DisconnectGameTests",
       "dev.blinci.mcsunday.core.ResetGameTests",
       "dev.blinci.mcsunday.core.RecoveryGameTests",
-      "dev.blinci.mcsunday.core.PermissionGameTests"
+      "dev.blinci.mcsunday.core.PermissionGameTests",
+      "dev.blinci.mcsunday.core.EmergencyGameTests"
     ]
   },
   "depends": {

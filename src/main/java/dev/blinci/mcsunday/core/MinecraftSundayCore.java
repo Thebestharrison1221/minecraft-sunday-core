@@ -27,6 +27,7 @@ public final class MinecraftSundayCore implements ModInitializer {
       DirectorCommands.register();
       CountdownShow.register();
       RestartRecovery.register();
+      EmergencyPause.register();
       BiomeModifications.create(Identifier.parse("mcsunday_core:no_end_endermen")).add(ModificationPhase.REMOVALS, BiomeSelectors.foundInTheEnd(), (context) -> context.getMobSpawnSettings().removeSpawnsOfEntityType(EntityTypes.ENDERMAN));
       ServerEntityEvents.ALLOW_LOAD.register((ServerEntityEvents.AllowLoad)(entity, level, reason, fromDisk) -> GulagRuntime.allowEntityLoad(entity, level, fromDisk));
       ServerLifecycleEvents.SERVER_STARTED.register(CoreRuntime::onServerStarted);
@@ -53,6 +54,9 @@ public final class MinecraftSundayCore implements ModInitializer {
       ServerPlayerEvents.AFTER_RESPAWN.register((ServerPlayerEvents.AfterRespawn)(oldPlayer, newPlayer, alive) -> CoreRuntime.onRespawn(newPlayer));
       ServerPlayerEvents.LEAVE.register(CoreRuntime::onLeave);
       ServerLivingEntityEvents.ALLOW_DAMAGE.register((ServerLivingEntityEvents.AllowDamage)(entity, source, amount) -> {
+         if (entity instanceof ServerPlayer && EmergencyPause.active()) {
+            return false;
+         }
          Entity patt0$temp = source.getEntity();
          ServerPlayer var10000;
          if (patt0$temp instanceof ServerPlayer p) {

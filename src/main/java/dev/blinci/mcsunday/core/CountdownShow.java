@@ -87,6 +87,14 @@ public final class CountdownShow {
       }
    }
 
+   // freezes the countdown where it is, the phase stays COUNTDOWN
+   static void stop() {
+      if (ticksLeft > 0) {
+         ticksLeft = -1;
+         broadcast(-1);
+      }
+   }
+
    private static void tick() {
       if (ticksLeft <= 0 || server == null) {
          return;

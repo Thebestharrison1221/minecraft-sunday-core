@@ -94,10 +94,18 @@ Staff commands are split by what they can do. Levels are the vanilla op levels (
 |---|---|
 | any player | `/msduo status`, `invite`, `accept`, `decline` |
 | 1 (moderator) | Looking only: `/mscore status`, `diagnostics`, `integrations`, `players summary/get`, `recovery check/latest/privacy`, `config`; `/msgulag status`, `inspect`, `exits list`, `arena info`; `/msdirector status/list`; `/msduo overview` |
-| 2 (gamemaster) | Running the event: prepare, countdown, start, pause, resume, finish, enroll, revive, release, snapshots, countdown settings, every Gulag fight and arena command, director cues, duo lock/unlock/autolock/unpair |
+| 2 (gamemaster) | Running the event: prepare, countdown, start, pause, emergency, resume, finish, enroll, revive, release, snapshots, countdown settings, every Gulag fight and arena command, director cues, duo lock/unlock/autolock/unpair |
 | 3 (admin) | Things that can't be undone: `/mscore reset confirm`, `/mscore recovery reload confirm`, `/msgulag close` |
 
 Command blocks and functions run at level 2 (`function-permission-level`), so they can run the event but not reset it.
+
+## Emergency pause
+
+`/mscore emergency` (op level 2, or the panel's Emergency pause button) is for when something goes wrong mid-event.
+During a live run it pauses it; during the countdown it freezes the countdown where it is. Everyone gets a title,
+and no player can take damage of any kind until staff carry on with `/mscore resume` (or `/mscore countdown` /
+`/mscore start` if it was the countdown). `/mscore recovery check` shows `EMERGENCY PAUSE ON` while it's active.
+If the server restarts during an emergency pause, the run still comes back paused, but damage is no longer blocked.
 
 ## After a restart or crash
 

@@ -234,6 +234,8 @@ public final class AdminPanelScreen extends Screen {
       lifecycle(g, "Pause", "mscore pause", "Freeze the live event.", next, "LIVE");
       lifecycle(g, "Resume", "mscore resume", "Carry on after a pause.", next, "PAUSED");
       lifecycle(g, "Finish", "mscore finish", "End the event.", next, "LIVE", "PAUSED");
+      button(g, "Emergency pause", "mscore emergency", false, onlyFrom("LIVE", "COUNTDOWN", "PAUSED"),
+         "Stop now: pauses the run or freezes the countdown, titles everyone and blocks all player damage until you resume.");
       newline(6);
       button(g, "Reset event", "mscore reset confirm", true, onlyFrom("IDLE", "PREPARED", "COUNTDOWN", "FINISHED"),
          "Throw the current run away and go back to idle.");

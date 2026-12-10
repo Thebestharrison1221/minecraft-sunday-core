@@ -36,7 +36,7 @@ final class RestartRecovery {
       }
       String notice = CoreRuntime.startupNotice();
       return "core=" + core + " | gulag=" + GulagRuntime.health() + " | director=" + DirectorRuntime.health() + " | duos=" + DuoRuntime.health()
-         + " | waitingForReleaseAfterReset=" + ResetRelease.pendingCount() + (notice == null ? "" : " | " + notice);
+         + " | waitingForReleaseAfterReset=" + ResetRelease.pendingCount() + (EmergencyPause.active() ? " | EMERGENCY PAUSE ON" : "") + (notice == null ? "" : " | " + notice);
    }
 
    private static int reload(CommandContext<CommandSourceStack> c) {

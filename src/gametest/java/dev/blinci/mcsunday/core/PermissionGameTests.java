@@ -42,6 +42,7 @@ public class PermissionGameTests {
       {"2", "mscore pause"},
       {"2", "mscore resume"},
       {"2", "mscore finish"},
+      {"2", "mscore emergency"},
       {"2", "mscore players enroll Someone"},
       {"2", "mscore players revive Someone confirm"},
       {"2", "mscore players release Someone confirm"},
