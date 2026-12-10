@@ -53,6 +53,11 @@ final class Perf {
       return h == null ? 0 : h[0];
    }
 
+   static synchronized long totalNanos(String name) {
+      long[] h = HOOKS.get(name);
+      return h == null ? 0 : h[1];
+   }
+
    static synchronized String summary(MinecraftServer server) {
       long[] ticks = server.getTickTimesNanos();
       long max = 0;

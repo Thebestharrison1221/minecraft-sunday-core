@@ -61,3 +61,10 @@ def gameTestWorld = layout.buildDirectory.dir("run/gameTest/world")
 tasks.named("runGameTest") {
 	doFirst { gameTestWorld.get().asFile.deleteDir() }
 }
+
+// `gradlew runGameTest -Pstress` also runs the 50 and 200 player stress tests
+tasks.named("runGameTest") {
+	if (project.hasProperty("stress")) {
+		jvmArgs "-Dmcsunday.stress=true"
+	}
+}
