@@ -21,6 +21,8 @@ public final class CoreRuntime {
    private static PlayerLedger roster;
    private static long flushCounter;
    private static String startupNotice;
+   // join/leave bookkeeping waiting for the end-of-tick save, so a wave of reconnects is one write instead of hundreds
+   private static boolean rosterDirty;
 
    private CoreRuntime() {
    }
@@ -89,6 +91,9 @@ public final class CoreRuntime {
          }
 
       }
+      if (rosterDirty && engine != null && store != null && roster != null) {
+         safeSave();
+      }
    }
 
    static void onServerStopping() {
@@ -99,6 +104,11 @@ public final class CoreRuntime {
    }
 
    static void onServerStopped() {
+      // staff reload calls this without a stop first
+      if (rosterDirty && engine != null && store != null && roster != null) {
+         safeSave();
+      }
+      rosterDirty = false;
       engine = null;
       store = null;
       roster = null;
@@ -130,6 +140,7 @@ public final class CoreRuntime {
          }
 
          roster = changed;
+         rosterDirty = false;
          MinecraftSundayCore.LOGGER.info("Core {} -> {} ({})", new Object[]{before.phase(), tx.after().phase(), action});
          ResetRelease.afterReset(eliminated);
 
@@ -148,8 +159,8 @@ public final class CoreRuntime {
    static void onJoin(ServerPlayer player) {
       if (roster != null) {
          try {
-            updatePlayers((ledger) -> ledger.onJoin(player.getUUID(), player.getName().getString(), engine.snapshot().runId(), Instant.now().getEpochSecond()));
-         } catch (RuntimeException | IOException e) {
+            updatePlayersLater((ledger) -> ledger.onJoin(player.getUUID(), player.getName().getString(), engine.snapshot().runId(), Instant.now().getEpochSecond()));
+         } catch (RuntimeException e) {
             MinecraftSundayCore.LOGGER.error("Could not record player join", e);
          }
 
@@ -162,8 +173,8 @@ public final class CoreRuntime {
       GulagRuntime.onPlayerLeave(player.getUUID());
       if (roster != null) {
          try {
-            updatePlayers((ledger) -> ledger.onLeave(player.getUUID(), Instant.now().getEpochSecond()));
-         } catch (RuntimeException | IOException e) {
+            updatePlayersLater((ledger) -> ledger.onLeave(player.getUUID(), Instant.now().getEpochSecond()));
+         } catch (RuntimeException e) {
             MinecraftSundayCore.LOGGER.error("Could not record player leave", e);
          }
 
@@ -278,6 +289,16 @@ public final class CoreRuntime {
       return roster.get(player.getUUID());
    }
 
+   // for changes that don't decide who is still in: saved at the end of the tick (or by the next immediate save)
+   private static void updatePlayersLater(UnaryOperator<PlayerLedger> operation) {
+      requireReady();
+      PlayerLedger changed = Objects.requireNonNull(operation.apply(roster));
+      if (changed != roster && !changed.equals(roster)) {
+         roster = changed;
+         rosterDirty = true;
+      }
+   }
+
    private static void updatePlayers(UnaryOperator<PlayerLedger> operation) throws IOException {
       requireReady();
       PlayerLedger changed = (PlayerLedger)Objects.requireNonNull((PlayerLedger)operation.apply(roster));
@@ -298,10 +319,13 @@ public final class CoreRuntime {
          }
 
          roster = changed;
+         rosterDirty = false;
       }
    }
 
    private static void safeSave() {
+      // one try per change: a failing disk is logged once and retried by the next save, not every tick
+      rosterDirty = false;
       try {
          store.save(new CoreData(engine.snapshot(), roster));
       } catch (IOException ex) {
