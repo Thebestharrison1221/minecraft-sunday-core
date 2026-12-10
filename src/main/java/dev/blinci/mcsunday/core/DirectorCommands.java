@@ -10,14 +10,13 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.permissions.Permissions;
 
 public final class DirectorCommands {
    private DirectorCommands() {
    }
 
    static void register() {
-      CommandRegistrationCallback.EVENT.register((CommandRegistrationCallback)(dispatcher, access, environment) -> dispatcher.register((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal("msdirector").requires((src) -> src.permissions().hasPermission(Permissions.COMMANDS_MODERATOR))).then(Commands.literal("status").executes((c) -> run(c, () -> {
+      CommandRegistrationCallback.EVENT.register((CommandRegistrationCallback)(dispatcher, access, environment) -> dispatcher.register((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal("msdirector").requires(StaffLevels.VIEW)).then(Commands.literal("status").executes((c) -> run(c, () -> {
                EventState state = CoreApi.state();
                DirectorTimeline t = DirectorRuntime.snapshot();
                String var10000 = String.valueOf(state.phase());
@@ -34,19 +33,19 @@ public final class DirectorCommands {
                      }, false));
                   return "Listed " + cues.size() + " cue(s)";
                }
-            })))).then(Commands.literal("add").then(Commands.argument("id", StringArgumentType.word()).then(Commands.argument("seconds", IntegerArgumentType.integer(0, 86400)).then(Commands.argument("message", StringArgumentType.greedyString()).executes((c) -> run(c, () -> {
+            })))).then(Commands.literal("add").requires(StaffLevels.RUN).then(Commands.argument("id", StringArgumentType.word()).then(Commands.argument("seconds", IntegerArgumentType.integer(0, 86400)).then(Commands.argument("message", StringArgumentType.greedyString()).executes((c) -> run(c, () -> {
                DirectorRuntime.add(StringArgumentType.getString(c, "id"), (long)IntegerArgumentType.getInteger(c, "seconds"), StringArgumentType.getString(c, "message"));
                return "Cue added";
-            }))))))).then(Commands.literal("action").then(Commands.literal("add").then(Commands.argument("id", StringArgumentType.word()).then(Commands.argument("seconds", IntegerArgumentType.integer(0, 86400)).then(Commands.argument("action", StringArgumentType.word()).executes((c) -> run(c, () -> {
+            }))))))).then(Commands.literal("action").requires(StaffLevels.RUN).then(Commands.literal("add").requires(StaffLevels.RUN).then(Commands.argument("id", StringArgumentType.word()).then(Commands.argument("seconds", IntegerArgumentType.integer(0, 86400)).then(Commands.argument("action", StringArgumentType.word()).executes((c) -> run(c, () -> {
                DirectorRuntime.addAction(StringArgumentType.getString(c, "id"), (long)IntegerArgumentType.getInteger(c, "seconds"), StringArgumentType.getString(c, "action"));
                return "Action cue added";
-            })))))))).then(Commands.literal("remove").then(Commands.argument("id", StringArgumentType.word()).executes((c) -> run(c, () -> {
+            })))))))).then(Commands.literal("remove").requires(StaffLevels.RUN).then(Commands.argument("id", StringArgumentType.word()).executes((c) -> run(c, () -> {
                DirectorRuntime.remove(StringArgumentType.getString(c, "id"));
                return "Cue removed";
-            }))))).then(Commands.literal("skip").then(Commands.argument("id", StringArgumentType.word()).executes((c) -> run(c, () -> {
+            }))))).then(Commands.literal("skip").requires(StaffLevels.RUN).then(Commands.argument("id", StringArgumentType.word()).executes((c) -> run(c, () -> {
                DirectorRuntime.skip(StringArgumentType.getString(c, "id"));
                return "Cue skipped";
-            }))))).then(Commands.literal("fire").then(Commands.argument("id", StringArgumentType.word()).executes((c) -> run(c, () -> {
+            }))))).then(Commands.literal("fire").requires(StaffLevels.RUN).then(Commands.argument("id", StringArgumentType.word()).executes((c) -> run(c, () -> {
                DirectorRuntime.fire(StringArgumentType.getString(c, "id"));
                return "Cue fired";
             }))))));

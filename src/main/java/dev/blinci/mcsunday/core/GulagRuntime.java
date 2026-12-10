@@ -139,9 +139,21 @@ final class GulagRuntime {
       }
    }
 
+   static String health() {
+      if (store == null) {
+         return "not started";
+      } else if (loadFailed) {
+         return "JOURNAL UNREADABLE (gulag-session.properties)";
+      } else {
+         return exitPoolLoadFailed ? "ok, but the safe exit pool is unreadable" : "ok";
+      }
+   }
+
    static boolean hasPendingMatches() {
       try {
-         if (store != null && !CoreApi.state().runId().isBlank()) {
+         Phase phase = CoreApi.state().phase();
+         // FINISH already refused to run with matches open, and current() rejects FINISHED, which used to block RESET forever
+         if (store != null && phase != Phase.IDLE && phase != Phase.FINISHED) {
             return current().coordinator().matches().activeCount() != 0;
          } else {
             return false;

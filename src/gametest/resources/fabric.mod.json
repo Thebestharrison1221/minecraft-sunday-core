@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "mcsunday_core_gametest",
+  "version": "1.0.0",
+  "name": "Minecraft Sunday Core game tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "dev.blinci.mcsunday.core.DisconnectGameTests",
+      "dev.blinci.mcsunday.core.ResetGameTests",
+      "dev.blinci.mcsunday.core.RecoveryGameTests",
+      "dev.blinci.mcsunday.core.PermissionGameTests",
+      "dev.blinci.mcsunday.core.EmergencyGameTests",
+      "dev.blinci.mcsunday.core.ReportGameTests",
+      "dev.blinci.mcsunday.core.PerfGameTests",
+      "dev.blinci.mcsunday.core.StressGameTests"
+    ]
+  },
+  "depends": {
+    "mcsunday_core": "*"
+  }
+}

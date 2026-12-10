@@ -27,7 +27,6 @@ import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permissions;
 
 // countdown upgrade, off by default (config/mcsunday_core.properties). goes LIVE by itself at zero
 public final class CountdownShow {
@@ -63,15 +62,15 @@ public final class CountdownShow {
          server = null;
          ticksLeft = -1;
       });
-      ServerTickEvents.END_SERVER_TICK.register(s -> tick());
+      ServerTickEvents.END_SERVER_TICK.register(s -> Perf.time("tick countdown", CountdownShow::tick));
       CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
-         Commands.literal("mscore").requires(src -> src.permissions().hasPermission(Permissions.COMMANDS_MODERATOR))
+         Commands.literal("mscore").requires(StaffLevels.VIEW)
             .then(Commands.literal("config")
                .executes(CountdownShow::show)
-               .then(Commands.literal("countdownUpgrade")
+               .then(Commands.literal("countdownUpgrade").requires(StaffLevels.RUN)
                   .then(Commands.literal("on").executes(c -> setEnabled(c, true)))
                   .then(Commands.literal("off").executes(c -> setEnabled(c, false))))
-               .then(Commands.literal("countdownSeconds")
+               .then(Commands.literal("countdownSeconds").requires(StaffLevels.RUN)
                   .then(Commands.argument("seconds", IntegerArgumentType.integer(3, 60))
                      .executes(c -> setSeconds(c, IntegerArgumentType.getInteger(c, "seconds"))))))));
    }
@@ -85,6 +84,14 @@ public final class CountdownShow {
       } else if (ticksLeft >= 0) {
          ticksLeft = -1;
          broadcast(after == Phase.LIVE ? 0 : -1);
+      }
+   }
+
+   // freezes the countdown where it is, the phase stays COUNTDOWN
+   static void stop() {
+      if (ticksLeft > 0) {
+         ticksLeft = -1;
+         broadcast(-1);
       }
    }
 

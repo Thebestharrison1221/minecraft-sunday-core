@@ -229,11 +229,13 @@ public final class AdminPanelScreen extends Screen {
 
       label(g, "lifecycle");
       lifecycle(g, "Prepare", "mscore prepare", "Set up a new run of the event.", next, "IDLE", "FINISHED");
-      lifecycle(g, "Countdown", "mscore countdown", "Begin the countdown before going live.", next, "PREPARED");
+      lifecycle(g, "Countdown", "mscore countdown", "Begin the countdown before going live (or run it again after a restart).", next, "PREPARED", "COUNTDOWN");
       lifecycle(g, "Start", "mscore start", "Go live.", next, "PREPARED", "COUNTDOWN");
       lifecycle(g, "Pause", "mscore pause", "Freeze the live event.", next, "LIVE");
       lifecycle(g, "Resume", "mscore resume", "Carry on after a pause.", next, "PAUSED");
       lifecycle(g, "Finish", "mscore finish", "End the event.", next, "LIVE", "PAUSED");
+      button(g, "Emergency pause", "mscore emergency", false, onlyFrom("LIVE", "COUNTDOWN", "PAUSED"),
+         "Stop now: pauses the run or freezes the countdown, titles everyone and blocks all player damage until you resume.");
       newline(6);
       button(g, "Reset event", "mscore reset confirm", true, onlyFrom("IDLE", "PREPARED", "COUNTDOWN", "FINISHED"),
          "Throw the current run away and go back to idle.");
@@ -243,6 +245,12 @@ public final class AdminPanelScreen extends Screen {
       button(g, "Integrations", "mscore integrations", false, null, "Show which optional mods are connected.");
       button(g, "Diagnostics", "mscore diagnostics", false, null, "Run the built-in health checks.");
       button(g, "Privacy note", "mscore recovery privacy", false, null, "What player snapshots store.");
+      button(g, "Save bug report", "mscore report", false, null, "Write state, mods, timings and the end of the server log to a file in the world folder. Add a note with /mscore report <what happened>.");
+      newline(12);
+      label(g, "after a restart or crash");
+      button(g, "Recovery check", "mscore recovery check", false, null, "Check that the event, Gulag, director and duo files all loaded.");
+      button(g, "Reload saved state", "mscore recovery reload confirm", true, onlyFrom("IDLE", "PREPARED", "COUNTDOWN", "PAUSED", "FINISHED"),
+         "Re-read every saved event file without restarting the server, after fixing one that failed to load.");
       newline(12);
       label(g, "countdown upgrade");
       button(g, "Turn on", "mscore config countdownUpgrade on", false, null,

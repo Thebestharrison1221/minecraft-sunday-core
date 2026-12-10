@@ -24,7 +24,8 @@ public final class EventEngine {
       EventState old = this.state;
       switch (action.ordinal()) {
          case 0 -> require(old, Phase.IDLE, Phase.FINISHED);
-         case 1 -> require(old, Phase.PREPARED);
+         // from COUNTDOWN too, so a countdown cut off by a restart can be run again
+         case 1 -> require(old, Phase.PREPARED, Phase.COUNTDOWN);
          case 2 -> require(old, Phase.PREPARED, Phase.COUNTDOWN);
          case 3 -> require(old, Phase.LIVE);
          case 4 -> require(old, Phase.PAUSED);
